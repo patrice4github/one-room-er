@@ -41,18 +41,19 @@ Three skills, all used at once:
 | Treat | Room | Cures if right; a wrong treatment costs health |
 | Medicine (appendicitis) | Room | A gamble, see below |
 | Painkiller, send home (headache) | Nothing | Fixes a tension headache; only hides a brain bleed |
+| Stabilize | You | Critical patients only. Buys time to transfer or treat |
 | Transfer | The one ambulance, away 45 s | Safe for serious cases, little reward. Penalty if it was nothing. Refused for critical patients |
 | Send home | Nothing | Works by a chance per illness (`home`) |
 | Wait and see | Nothing | Harmless illnesses ease; serious ones do not |
 
-**The gamble.** Surgery is not discovered yet. Appendicitis can be treated with medicine: 85% when stable, 35% when getting worse, never when critical. The button says "likely", "long shot" or "too late". One roll at walk-in decides it (`luck`), so no dice follow the decision. If medicine or a painkiller fails, the patient comes back critical, too late to transfer, and is lost. This harsh ending is Patrice's choice.
+**The gamble.** Surgery is not discovered yet. Appendicitis can be treated with medicine: 85% when stable, 35% when getting worse, never when critical. The button says "likely", "long shot" or "too late". One roll at walk-in decides it (`luck`), so no dice follow the decision. If medicine or a painkiller fails, the patient comes back critical with 20 seconds to live. Starting to **stabilize** (8 s, you only) stops that clock and leaves them just strong enough for the ambulance, for about 15 s. It works once per patient, on any critical patient. Patrice's intent: you can still save them, if you are not too tied up.
 
 **Minor cases** get impatient at 35 s and walk out at 60 s.
 
 **Levels.** Experience and reputation carry over between shifts, saved in the browser only.
 
 - Level 1, On your own: minor cases, harmless illnesses, appendicitis, headaches. Move up at 20 experience and 55 reputation, about two good shifts.
-- Level 2, Word gets around: more patients, plus heart attacks and internal bleeding. A nurse can be hired. She patches up minor cases on her own, slower than you.
+- Level 2, Word gets around: more patients, plus heart attacks and internal bleeding. A nurse can be hired. She patches up minor cases, but only after you have talked to them (3 s instead of 9). The player is a do-it-all: triage clerk now, surgeon later.
 
 **Screen.** Patients on the left, the boxy hospital and patient log on the right; tabs on phones. The log shows only what the player could have noticed. The Calibration panel can copy, edit and try the numbers in memory.
 
@@ -80,15 +81,16 @@ Results at 300 shifts, 4 s of thinking per action, average final reputation:
 
 | Style | Level 1 | Level 2 alone | Level 2 with nurse |
 |---|---|---|---|
-| Gambler | 56 | 48 | 48 |
-| Perfectionist | 67 | 77 | 77 |
-| Thorough | 70 | 76 | 80 |
-| Judgment | 68 | 79 | 80 |
+| Gambler | 60 | 53 | 53 |
+| Perfectionist | 70 | 80 | 80 |
+| Thorough | 71 | 77 | 78 |
+| Judgment | 70 | 80 | 81 |
 
 Balance to protect after any change:
 
-- **Appendicitis:** medicine early (68) beats always transferring (63), but loses more patients.
-- **Headache:** reading the signs first (68) beats always painkiller (60) and always transfer (62).
+- **Appendicitis:** medicine early (70) beats always transferring (63), at the price of the occasional emergency.
+- **Headache:** reading the signs first (70) beats always painkiller (61) and always transfer (63).
+- **Rescue:** at level 2, bots save about 85% of failed gambles, about 80% when crowded (1.6x). If it reaches 100%, the gamble has no teeth.
 - **Nurse:** she helps, but only slightly in simulation, because bots never forget a patient. Check with people.
 
 The bots do not show whether the game is fun, or how hard it is for a person.

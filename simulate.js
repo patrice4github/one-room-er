@@ -36,14 +36,15 @@ function play(bot, seed, slow, o, plan = 'mixed') {
   const G = ER.newGame(seed, o); let wait = 0;
   while (!G.over) {
     ER.step(G, .25); if ((wait -= .25) > 0) continue;
-    const minor = G.pts.find(p => p.state === 'waiting' && ILL[p.ill].minor && !(G.you && G.you.id === p.id));
-    const w = G.pts.filter(p => p.state === 'waiting' && !ILL[p.ill].minor && !(G.you && G.you.id === p.id)); if (!w.length) { if (minor && ER.act(G, minor.id, 'patch')) wait = slow; continue; }
+    const minor = G.pts.find(p => p.state === 'waiting' && ILL[p.ill].minor && !p.triaged && !(G.you && G.you.id === p.id));
+    const w = G.pts.filter(p => p.state === 'waiting' && !ILL[p.ill].minor && !(G.you && G.you.id === p.id)); if (!w.length) { if (minor && ER.act(G, minor.id, G.nurse.hired ? 'triage' : 'patch')) wait = slow; continue; }
     const info = w.map(p => { const o = p.scan ? Object.fromEntries(KEYS.map(k => [k, +(k === p.scan)])) : odds(see(p), p.ruled, G.level); const b = best(o);
       return { p, o, b, sure: o[b], safe: p.back || p.tried ? 0 : KEYS.reduce((a, k) => a + o[k] * ILL[k].home, 0), urgent: KEYS.reduce((a, k) => a + o[k] * ILL[k].decay, 0) * (1 + 2 * ER.condition(p)) }; }).sort((a, b) => b.urgent - a.urgent);
     let did = false; const act = (...a) => did = ER.act(G, ...a);
     const done = x => bot.skip && (x.p.ask || x.p.vitals) && (x.sure >= bot.need(w.length) || x.safe >= bot.home);
     const ready = x => !bot.info || (x.p.ask && x.p.vitals) || x.p.scan || done(x);
-    const h = info.find(x => x.p.complaint !== 'head' && ready(x) && x.safe >= Math.min(bot.home, x.p.scan && ILL[x.p.ill].home >= .5 ? 1 : 9)); if (h) act(h.p.id, 'home');
+    const dying = info.filter(x => ER.condition(x.p) === 2 && !x.p.rescued).sort((a, b) => (a.p.crash || 99) - (b.p.crash || 99))[0]; if (dying && !G.you) act(dying.p.id, 'stabilize');
+    const h = !did && info.find(x => x.p.complaint !== 'head' && ready(x) && x.safe >= Math.min(bot.home, x.p.scan && ILL[x.p.ill].home >= .5 ? 1 : 9)); if (h) act(h.p.id, 'home');
     if (!did && !G.you && bot.info) { const x = info.find(x => !x.p.scan && !x.p.vitals && !done(x)) || info.find(x => !x.p.scan && !x.p.ask && !done(x)); if (x) act(x.p.id, x.p.vitals ? 'ask' : 'vitals'); }
     // Headaches: no scan, so painkiller or transfer
     if (!did) for (const x of info) { if (did || x.p.complaint !== 'head' || !ready(x)) continue; if (plan === 'pill' || (plan !== 'moveHeads' && x.o.brain < .25 && !x.p.tried)) act(x.p.id, 'pill'); else act(x.p.id, 'transfer'); }
@@ -53,14 +54,14 @@ function play(bot, seed, slow, o, plan = 'mixed') {
       const drug = meds && (plan === 'medicine' || (plan !== 'transfer' && early));
       if (drug) { if (!G.room) act(x.p.id, 'treat', x.b); } else if (!act(x.p.id, 'transfer') && meds && plan !== 'transfer' && !G.room) act(x.p.id, 'treat', x.b); }
     if (!did && !G.room) { const x = info.find(x => x.p.complaint !== 'head' && ready(x) && !cut(x)); if (x) { if (x.p.scan || x.sure >= bot.need(w.length)) act(x.p.id, 'treat', x.b); else act(x.p.id, 'scan'); } }
-    if (!did && minor && !G.you) act(minor.id, 'patch');
+    if (!did && minor && !G.you) act(minor.id, G.nurse.hired ? 'triage' : 'patch');
     if (did) wait = slow;
   }
   return G;
 }
-const slow = 4, line = (name, bot, o, plan) => { const a = { rep: 0, xp: 0, n: 0, lost: 0, clean: 0, walked: 0, tried: 0, moved: 0, left: 0 };
-  for (let i = 0; i < N; i++) { const G = play(bot, 1000 + i, slow, o, plan), c = f => G.pts.filter(f).length; a.rep += G.rep; a.xp += G.xp; a.n += G.pts.length; const l = c(p => p.out === 'lost'); a.lost += l; a.clean += !l; a.walked += c(p => p.out === 'walked'); a.tried += c(p => p.tried); a.moved += c(p => p.out === 'transferred'); a.left += c(p => p.out === 'left'); }
-  const f = (k, d = 1) => (a[k] / N).toFixed(d); console.log(`  ${name.padEnd(34)} rep ${f('rep').padStart(5)}  xp ${f('xp')}  patients ${f('n')}  lost ${f('lost', 2)}  no deaths ${Math.round(a.clean / N * 100)}%  walked out ${f('walked')}  transferred ${f('moved')}  medicine failed ${f('tried', 2)}  left ${f('left')}`); };
+const slow = 4, line = (name, bot, o, plan) => { const a = { rep: 0, xp: 0, n: 0, lost: 0, clean: 0, walked: 0, tried: 0, saved: 0, moved: 0, left: 0 };
+  for (let i = 0; i < N; i++) { const G = play(bot, 1000 + i, slow, o, plan), c = f => G.pts.filter(f).length; a.rep += G.rep; a.xp += G.xp; a.n += G.pts.length; const l = c(p => p.out === 'lost'); a.lost += l; a.clean += !l; a.walked += c(p => p.out === 'walked'); a.tried += c(p => p.tried); a.saved += c(p => p.tried && p.out !== 'lost'); a.moved += c(p => p.out === 'transferred'); a.left += c(p => p.out === 'left'); }
+  const f = (k, d = 1) => (a[k] / N).toFixed(d); console.log(`  ${name.padEnd(34)} rep ${f('rep').padStart(5)}  xp ${f('xp')}  patients ${f('n')}  lost ${f('lost', 2)}  no deaths ${Math.round(a.clean / N * 100)}%  walked out ${f('walked')}  transferred ${f('moved')}  gamble failed ${f('tried', 2)} (saved ${f('saved', 2)})  left ${f('left')}`); };
 console.log(`\n${N} shifts each, crowd x${CROWD}, ${slow}s of thinking per action`);
 for (const [name, o] of [['Level 1', { level: 1 }], ['Level 2, no nurse', { level: 2 }], ['Level 2, nurse', { level: 2, nurse: true }]]) { console.log(name); for (const b in BOTS) line(b, BOTS[b], o); }
 console.log('Appendicitis plans (judgment style, level 1)');

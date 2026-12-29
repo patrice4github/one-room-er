@@ -1,11 +1,12 @@
 // CALIBRATION: every number that sets the balance. Change this file, not the engine, then run simulate.js.
 const CAL = {
-label: 'v6, levels and a nurse',
+label: 'v7, twenty seconds to save them',
 CFG: { shift: 300, lastArrival: 275, ask: 3, vitals: 5, scan: 14, treat: 10, returnAfter: 25, returnHit: 20, wrongHit: 25, easeShown: 2, easeLeaves: 5,
-  patch: 9, nursePatch: 12, impatient: 35, walkOut: 60, // minor cases: seconds to patch up, then patience
-  ambulance: 45, transferUntil: 30, medFailHp: 26,      // no transfer at or below this health (30 = critical)
+  patch: 9, triage: 3, nursePatch: 12, impatient: 35, walkOut: 60, // minor cases: seconds to patch up, then patience
+  ambulance: 45, transferUntil: 30, medFailHp: 26, crash: 20, stabilize: 8, stableHp: 42, // failed gamble: seconds left to start stabilizing, time it takes, health after
+      // no transfer at or below this health (30 = critical)
   xp: { patched: 1, home: 1, eased: 1, cured: 2, transferred: 1 },
-  rep: { start: 50, home: 1, treat: 3, critical: 1, wrong: -4, back: -6, lost: -12, left: -3, patched: 1, walked: -1, medCure: 6, transferred: 0, needless: -2, medFail: -2, floor: 30 } },
+  rep: { start: 50, home: 1, treat: 3, critical: 1, wrong: -4, back: -6, lost: -12, left: -3, patched: 1, walked: -1, medCure: 6, transferred: 0, needless: -2, medFail: -5, floor: 30 } },
 // needXp / needRep: total experience and reputation required to move up from this level.
 // mix = how often each case walks in. nurse = can hire a nurse at this level.
 LEVELS: [
