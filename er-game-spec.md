@@ -31,97 +31,77 @@ Three skills, all used at once:
 
 ## 2. Rules
 
-| Action | Uses | Time | Result |
+`calibration.js` holds every number. This section explains the intent.
+
+| Action | Uses | Result |
+|---|---|---|
+| Ask / Vitals | You | One hint / temperature, pulse, pressure |
+| Patch up | You | Fixes a cut or bruise. No diagnosis needed |
+| Scan | Room | The illness, always right. Not possible for headaches: no brain scan yet |
+| Treat | Room | Cures if right; a wrong treatment costs health |
+| Medicine (appendicitis) | Room | A gamble, see below |
+| Painkiller, send home (headache) | Nothing | Fixes a tension headache; only hides a brain bleed |
+| Transfer | The one ambulance, away 45 s | Safe for serious cases, little reward. Penalty if it was nothing. Refused for critical patients |
+| Send home | Nothing | Works by a chance per illness (`home`) |
+| Wait and see | Nothing | Harmless illnesses ease; serious ones do not |
+
+**The gamble.** Surgery is not discovered yet. Appendicitis can be treated with medicine: 85% when stable, 35% when getting worse, never when critical. The button says "likely", "long shot" or "too late". One roll at walk-in decides it (`luck`), so no dice follow the decision. If medicine or a painkiller fails, the patient comes back critical, too late to transfer, and is lost. This harsh ending is Patrice's choice.
+
+**Minor cases** get impatient at 35 s and walk out at 60 s.
+
+**Levels.** Experience and reputation carry over between shifts, saved in the browser only.
+
+- Level 1, On your own: minor cases, harmless illnesses, appendicitis, headaches. Move up at 20 experience and 55 reputation, about two good shifts.
+- Level 2, Word gets around: more patients, plus heart attacks and internal bleeding. A nurse can be hired. She patches up minor cases on her own, slower than you.
+
+**Screen.** Patients on the left, the boxy hospital and patient log on the right; tabs on phones. The log shows only what the player could have noticed. The Calibration panel can copy, edit and try the numbers in memory.
+
+## 3. Illnesses
+
+| Illness | Complaint | Serious? | Answer today |
 |---|---|---|---|
-| Ask | You | 3 s | One hint about what happened |
-| Vitals | You | 5 s | Temperature, pulse, blood pressure at that moment; can be repeated |
-| Scan | Room | 14 s | The illness, always right |
-| Treat | Room | 10 s | Cures if the diagnosis is right; if wrong, rules it out and costs health |
-| Send home | Nothing | Instant | Works with a chance set per illness (`home`, 0 to 1), rolled when the patient walks in so no dice follow the decision; otherwise they return 25 s later, worse |
-| Wait and see | Nothing | - | Harmless illnesses ease (`ease`, points per second), then the patient leaves better. Serious ones do not |
+| Cut, Bruise | visible | No | Patch up |
+| Indigestion | belly, chest | No | Send home, wait, treat |
+| Panic attack | chest, belly | No | Send home (70%), wait, treat |
+| Tension headache | head | No | Painkiller |
+| Swallowed coin | belly, chest | Stable | Treat |
+| Appendicitis | belly | Yes | Medicine early, or transfer |
+| Internal bleeding | belly, chest | Yes | Transfer |
+| Brain bleed | head | Yes | Transfer |
+| Heart attack | chest, belly | Yes | Treat, fast |
 
-- You and the room work in parallel, on different patients.
-- "Went home" reads the same whether it was right or wrong. The player finds out later.
-- Health goes from 100 to 0 and is never shown. The player sees Stable (above 60), Getting worse (above 30), Critical (30 or less).
-- The page has a Calibration panel: copy all the numbers as JSON, or edit and try them in a new shift. Edits are in memory only, so `calibration.js` always wins on reload.
-- `home` is 1 for indigestion, 0.7 for panic attack (Patrice's choice), 0 for the rest.
-- The hospital map shows each patient as a box in a room: Waiting room, With you, Treatment room, or Sent home (outside the walls). Boxes move between rooms, change with condition, and open the patient when tapped.
-- The patient log shows each patient's history: bars for condition over time (one every 5 s), and every observation with its time. It shows only what the player could have seen, never health or the illness. Side by side on wide screens, a tab on phones.
-- Patients arrive about every 45 s at first and every 12 s at the end, plus ambulance bursts of two and then three patients. That gives about 2 patients in the first minute and 15 in the shift. The slow start comes from Patrice's first playtest: three more patients had arrived before the first was treated.
-
-**Reputation** starts at 50 and stays between 0 and 100:
-
-| Event | Change |
-|---|---|
-| Cured | +3 (+1 more if critical) |
-| Rightly sent home, or left better on their own | +1 |
-| Wrong treatment | -4 |
-| Came back, or wrongly sent home at the end | -6 |
-| Patient lost | -12 |
-| Serious patient still waiting at the end | -3 |
-
-## 3. The first six illnesses
-
-Severity ranges, 0 to 10. For blood pressure, about 4 to 8 is normal; both low and high are abnormal.
-
-| Illness | Complaint | Pain | Sweat | Pale | Temp | Pulse | Pressure | Age | Health lost per second |
-|---|---|---|---|---|---|---|---|---|---|
-| Indigestion | belly 65%, chest 35% | 2-8 | 0-7 | 0-6 | 0-4 | 1-6 | 3.5-7 | 3-80 | 0, harmless |
-| Panic attack | chest 85%, belly 15% | 2-8 | 2-9 | 0-7 | 0-3 | 5-10 | 4-9 | 15-70 | 0, harmless |
-| Appendicitis | belly | 2-8 | 0-7 | 0-6 | 2-6 | 3-7 | 4-7 | 4-60 | 0.7 |
-| Internal bleeding | belly 75%, chest 25% | 2-8 | 0-7 | 2-8 | 0-3 | 4-9 | 1-5 | 5-80 | 1.0 |
-| Heart attack | chest 80%, belly 20% | 2-9 | 2-9 | 1-8 | 0-3 | 3-9 | 2-6 | 30-85 | 1.2 |
-| Swallowed coin | belly 80%, chest 20% | 2-8 | 0-6 | 0-6 | 0-3 | 2-6 | 4-6 | 2-9 | 0, but needs treatment |
-
-Why these six:
-
-- **Indigestion** is the great impostor: common, harmless, and close to everything.
-- **Panic attack and heart attack** are the cruel pair. Low blood pressure and age are the tells.
-- **Appendicitis** starts out looking like indigestion, and its fever climbs. Checking vitals twice pays off.
-- **Internal bleeding** hides until you take the blood pressure.
-- **Swallowed coin** is stable but never goes away. It tempts you to send the child home.
-
-These are game simplifications, not medical facts.
-
-The code is the source of truth. If a number here differs from `calibration.js`, that file wins; update this file.
+Game simplifications, not medical facts.
 
 ## 4. Simulator
 
-`node simulate.js [shifts] [crowd]`, for example `node simulate.js 300 2.2` for patients arriving 2.2 times faster. Add `illness.setting=value` to try a number without saving it: `node simulate.js 300 1 panic.home=0.2`.
+`node simulate.js [shifts] [crowd] [illness.setting=value ...]`
 
-**Part 1: can the illnesses be told apart?** An ideal observer guesses using only what the player could see.
+Results at 300 shifts, 4 s of thinking per action, average final reputation:
 
-| Information | Right |
-|---|---|
-| Looking only | 52% |
-| Looking + ask | 78% |
-| Looking + vitals | 76% |
-| Everything but a scan | 88% |
+| Style | Level 1 | Level 2 alone | Level 2 with nurse |
+|---|---|---|---|
+| Gambler | 56 | 48 | 48 |
+| Perfectionist | 67 | 77 | 77 |
+| Thorough | 70 | 76 | 80 |
+| Judgment | 68 | 79 | 80 |
 
-Target shape: about half by looking, clearly better with each action, never certain without a scan. Flag any illness below 60% or above 98% with everything but a scan. Panic attack (98%) and swallowed coin (99%) are already at that upper edge.
+Balance to protect after any change:
 
-**Part 2: do playing styles score differently?** Average final reputation, with 2.5 s of thinking per action:
+- **Appendicitis:** medicine early (68) beats always transferring (63), but loses more patients.
+- **Headache:** reading the signs first (68) beats always painkiller (60) and always transfer (62).
+- **Nurse:** she helps, but only slightly in simulation, because bots never forget a patient. Check with people.
 
-| Style | Normal shift | Crowded shift (2.2x) |
-|---|---|---|
-| Gambler: never investigates | 36 | 23 |
-| Perfectionist: scans everyone | 68 | 64 |
-| Thorough: always asks and checks vitals | 77 | 80 |
-| Judgment: stops when sure enough | 76 | 85 |
-
-**What this says:** being thorough is slightly better on a normal shift, and judgment is better on a crowded one. At 1.6x they were tied before easing was added, so the current normal shift is a gentle one and later shifts need more crowding. That crossover is the game. Protect it: after any balance change, rerun both and check that it is still there.
-
-**What it does not say:** whether the game is fun, or how hard it is for a person. The bots read instantly and know every probability by heart. People will score lower. Only playtests answer that.
+The bots do not show whether the game is fun, or how hard it is for a person.
 
 ## 5. Next steps, in order
 
 1. **Playtest** `index.html` with 3 to 5 people. Patrice's first session: fun as it is, but the start was too fast (since slowed). Watch in silence. Do they ask for another shift? Do they blame themselves or the game?
 2. **Extract the engine** into its own module with unit tests. Keep it free of UI code, seeded, and with plain JSON state. Same seed and same actions must give the same shift.
 3. **Turn the simulator into a test** that fails if the section 4 targets break.
-4. **Campaign skeleton:** a few shifts, each adding one thing. Shift 1 has two illnesses and no bursts.
+4. **Level 3 ideas:** discover surgery (ties up you and the room), then the brain scan, then an operating room. Also: an observation bed, and minor cases that turn out not to be minor.
 5. **More illnesses,** up to about 20 over about 8 symptoms. Run the simulator after each one.
 
-Not in this prototype: money, upgrades, more rooms, staff, graphics, sound, accounts, ads, purchases.
+Not in this prototype: money, more rooms, graphics, sound, accounts, ads, purchases.
 
 ## 6. Open questions
 

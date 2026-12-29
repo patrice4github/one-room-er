@@ -1,30 +1,54 @@
 // CALIBRATION: every number that sets the balance. Change this file, not the engine, then run simulate.js.
 const CAL = {
-label: 'v5, panic attacks 70% at home',
+label: 'v6, levels and a nurse',
 CFG: { shift: 300, lastArrival: 275, ask: 3, vitals: 5, scan: 14, treat: 10, returnAfter: 25, returnHit: 20, wrongHit: 25, easeShown: 2, easeLeaves: 5,
-  gapStart: 45, gapEnd: 12, bursts: [135, 225], burstSize: [2, 3],
-  rep: { start: 50, home: 1, treat: 3, critical: 1, wrong: -4, back: -6, lost: -12, left: -3 } },
+  patch: 9, nursePatch: 12, impatient: 35, walkOut: 60, // minor cases: seconds to patch up, then patience
+  ambulance: 45, transferUntil: 30, medFailHp: 26,      // no transfer at or below this health (30 = critical)
+  xp: { patched: 1, home: 1, eased: 1, cured: 2, transferred: 1 },
+  rep: { start: 50, home: 1, treat: 3, critical: 1, wrong: -4, back: -6, lost: -12, left: -3, patched: 1, walked: -1, medCure: 6, transferred: 0, needless: -2, medFail: -2, floor: 30 } },
+// needXp / needRep: total experience and reputation required to move up from this level.
+// mix = how often each case walks in. nurse = can hire a nurse at this level.
+LEVELS: [
+  { name: 'On your own', gapStart: 38, gapEnd: 15, bursts: [200], burstSize: [2], nurse: false, needXp: 20, needRep: 55,
+    mix: { cut: 5, sprain: 4, indigestion: 3, panic: 2, coin: 1, appendicitis: 2.5, bleeding: 0, heart: 0, headache: 2.5, brain: 1.2 } },
+  { name: 'Word gets around', gapStart: 22, gapEnd: 8, bursts: [135, 225], burstSize: [2, 3], nurse: true, needXp: 0, needRep: 0,
+    mix: { cut: 8, sprain: 7, indigestion: 4, panic: 3, coin: 1.5, appendicitis: 2.5, bleeding: 1, heart: 1.5, headache: 3, brain: 1.2 } }
+],
+// minor = patched up without a diagnosis. surgery = needs an operation you can't do yet.
+// meds = chance that medicine works when stable, getting worse, critical. Fixed by one roll when they walk in.
 // Severities are 0-10. Blood pressure: 5 is normal, low and high are both abnormal.
 // home = chance, 0 to 1, that sending them home works. Rolled when they walk in, never after your decision.
 // ease = symptom points lost per second while waiting. At easeShown the player sees Easing, at easeLeaves they walk out better.
 // decay = health lost per second. grow = how much symptoms rise as health falls.
 ILL: {
-  indigestion: { name: 'Indigestion', benign: 1, weight: 5, decay: 0, home: 1, ease: 0.04, age: [3, 80], complaint: { belly: .65, chest: .35 },
+  cut: { name: 'Cut', minor: 1, benign: 1, decay: 0, home: 0, ease: 0, age: [4, 80], complaint: { cut: 1 },
+    pain: [3, 6], sweat: [0, 2], pale: [0, 2], temp: [0, 2], pulse: [2, 4], bp: [4, 6], grow: {},
+    clue: { none: 1 }, note: 'Just patch it up. Keeps you busy, but not the room. Walks out if ignored.' },
+  sprain: { name: 'Bruise', minor: 1, benign: 1, decay: 0, home: 0, ease: 0, age: [4, 80], complaint: { bruise: 1 },
+    pain: [3, 6], sweat: [0, 2], pale: [0, 2], temp: [0, 2], pulse: [2, 4], bp: [4, 6], grow: {},
+    clue: { none: 1 }, note: 'Same as a cut: quick to fix, quick to lose patience.' },
+  indigestion: { name: 'Indigestion', benign: 1, decay: 0, home: 1, ease: 0.04, age: [3, 80], complaint: { belly: .65, chest: .35 },
     pain: [2, 8], sweat: [0, 7], pale: [0, 6], temp: [0, 4], pulse: [1, 6], bp: [3.5, 7], grow: {},
     clue: { meal: .5, before: .3, none: .2 }, note: 'Belly or chest. Often after a big meal. Vitals close to normal. Passes by itself.' },
-  panic: { name: 'Panic attack', benign: 1, weight: 3, decay: 0, home: 0.7, ease: 0.05, age: [15, 70], complaint: { chest: .85, belly: .15 },
+  panic: { name: 'Panic attack', benign: 1, decay: 0, home: 0.7, ease: 0.05, age: [15, 70], complaint: { chest: .85, belly: .15 },
     pain: [2, 8], sweat: [2, 9], pale: [0, 7], temp: [0, 3], pulse: [5, 10], bp: [4, 9], grow: {},
     clue: { stress: .5, before: .3, none: .2 }, note: 'Mostly chest. Sweating, fast or racing pulse. Pressure normal or high, never low. Usually passes by itself, but some come back.' },
-  appendicitis: { name: 'Appendicitis', weight: 3, decay: .7, home: 0, ease: 0, age: [4, 60], complaint: { belly: 1 },
+  appendicitis: { name: 'Appendicitis', surgery: 1, meds: [0.85, 0.35, 0], decay: .7, home: 0, ease: 0, age: [4, 60], complaint: { belly: 1 },
     pain: [2, 8], sweat: [0, 7], pale: [0, 6], temp: [2, 6], pulse: [3, 7], bp: [4, 7], grow: { pain: 4, temp: 4 },
-    clue: { moved: .5, meal: .2, none: .3 }, note: 'Belly pain with a fever that climbs. Pain may move to the lower right.' },
-  bleeding: { name: 'Internal bleeding', weight: 2, decay: 1.0, home: 0, ease: 0, age: [5, 80], complaint: { belly: .75, chest: .25 },
+    clue: { moved: .5, meal: .2, none: .3 }, note: 'Belly pain with a fever that climbs. Pain may move to the lower right. Medicine often works early, rarely later. Otherwise it needs surgery: transfer.' },
+  bleeding: { name: 'Internal bleeding', surgery: 1, decay: 1.0, home: 0, ease: 0, age: [5, 80], complaint: { belly: .75, chest: .25 },
     pain: [2, 8], sweat: [0, 7], pale: [2, 8], temp: [0, 3], pulse: [4, 9], bp: [1, 5], grow: { pale: 4, bp: -3 },
-    clue: { fall: .55, before: .1, none: .35 }, note: 'Pale, fast pulse, low pressure. Often after a fall. Gets worse quickly.' },
-  heart: { name: 'Heart attack', weight: 2, decay: 1.2, home: 0, ease: 0, age: [30, 85], complaint: { chest: .8, belly: .2 },
+    clue: { fall: .55, before: .1, none: .35 }, note: 'Pale, fast pulse, low pressure. Often after a fall. Gets worse quickly. Only surgery helps: transfer.' },
+  heart: { name: 'Heart attack', decay: 1.2, home: 0, ease: 0, age: [30, 85], complaint: { chest: .8, belly: .2 },
     pain: [2, 9], sweat: [2, 9], pale: [1, 8], temp: [0, 3], pulse: [3, 9], bp: [2, 6], grow: { pain: 3, sweat: 3, bp: -2 },
     clue: { arm: .5, meal: .15, stress: .15, none: .2 }, note: 'Usually chest, sometimes belly. Sweating, pale, 30 or older. The one that cannot wait.' },
-  coin: { name: 'Swallowed coin', weight: 2, decay: 0, home: 0, ease: 0, age: [2, 9], complaint: { belly: .8, chest: .2 },
+  headache: { name: 'Tension headache', benign: 1, decay: 0, home: 0.6, ease: 0.03, age: [10, 80], complaint: { head: 1 },
+    pain: [3, 8], sweat: [0, 5], pale: [0, 5], temp: [0, 3], pulse: [2, 7], bp: [4, 9], grow: {},
+    clue: { stress: .4, before: .3, none: .3 }, note: 'A painkiller fixes it. Sent home without one, some come back.' },
+  brain: { name: 'Brain bleed', surgery: 1, decay: 0.8, home: 0, ease: 0, age: [15, 85], complaint: { head: 1 },
+    pain: [4, 9], sweat: [0, 6], pale: [1, 7], temp: [0, 3], pulse: [1, 5], bp: [6, 10], grow: { pain: 3, pale: 3 },
+    clue: { sudden: .45, fall: .25, none: .3 }, note: 'Can look like any headache. High pressure with a calm pulse, or pain that hit all at once. A painkiller only hides it. Transfer. You have no brain scan yet.' },
+  coin: { name: 'Swallowed coin', decay: 0, home: 0, ease: 0, age: [2, 9], complaint: { belly: .8, chest: .2 },
     pain: [2, 8], sweat: [0, 6], pale: [0, 6], temp: [0, 3], pulse: [2, 6], bp: [4, 6], grow: {},
     clue: { alone: .55, meal: .15, none: .3 }, note: 'Small children. Normal vitals. Stable, but it will not pass by itself tonight.' } }
 };
