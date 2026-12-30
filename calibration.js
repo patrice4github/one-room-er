@@ -1,21 +1,35 @@
 // CALIBRATION: every number that sets the balance. Change this file, not the engine, then run simulate.js.
 const CAL = {
-label: 'v9, discovering X-ray',
-CFG: { shift: 300, lastArrival: 275, ask: 3, vitals: 5, scan: 14, treat: 10, returnAfter: 25, returnHit: 20, wrongHit: 25, easeShown: 2, easeLeaves: 5,
+label: 'v10, stages and brain scan',
+CFG: { stageScale: 10, stagePatience: 2, keep: 12, // stages mode: points and patience are multiplied by these; finished patients kept in the log
+  shift: 300, lastArrival: 275, ask: 3, vitals: 5, scan: 14, treat: 10, returnAfter: 25, returnHit: 20, wrongHit: 25, easeShown: 2, easeLeaves: 5,
   patch: 9, triage: 3, nursePatch: 12, impatient: 35, walkOut: 60, // minor cases: seconds to patch up, then patience
   ambulance: 45, transferUntil: 30, medFailHp: 26, crash: 20, stabilize: 8, stableHp: 42, // failed gamble: seconds left to start stabilizing, time it takes, health after
       // no transfer at or below this health (30 = critical)
   xp: { patched: 1, home: 1, eased: 1, cured: 2, transferred: 1 },
   rep: { start: 50, home: 1, treat: 3, critical: 1, wrong: -4, back: -6, backMinor: -4, lost: -12, left: -3, patched: 1, walked: -1, medCure: 6, transferred: 0, needless: -2, medFail: -5, floor: 30 } },
-// Discoveries: points needed, and points for a fracture transferred at once or after it came back.
-DISCOVER: { xray: { need: 5, first: 2, late: 1 } },
+// Discoveries: points earned by transferring the patients who needed them, at once (first) or after they came back (late).
+DISCOVER: {
+  xray: { name: 'X-ray', from: 'fracture', need: 5, first: 2, late: 1, unlocks: 'You can now X-ray ankles and put on casts.' },
+  brain: { name: 'Brain scan', from: 'brain', need: 4, first: 2, late: 1, unlocks: 'You can now scan headaches instead of guessing.' }
+},
+// Stages mode has no clock. need = reputation to reach the next stage (0 = last stage).
+// gap = average seconds between arrivals. max = nobody new arrives while this many patients are here.
+STAGES: [
+  { name: 'On your own', need: 500, gap: 24, max: 4, nurse: false,
+    mix: { cut: 4, sprain: 3, fracture: 1.5, indigestion: 3, panic: 2, coin: 1, gastro: 2, obstruction: 1, appendicitis: 2, bleeding: 0, heart: 0, headache: 2.5, brain: 1.2 } },
+  { name: 'Word gets around', need: 1500, gap: 18, max: 6, nurse: true,
+    mix: { cut: 6, sprain: 4, fracture: 2, indigestion: 3, panic: 3, coin: 1.5, gastro: 3, obstruction: 1.5, appendicitis: 2.5, bleeding: 1, heart: 1.5, headache: 3, brain: 1.5 } },
+  { name: 'The whole town', need: 0, gap: 13, max: 8, nurse: true,
+    mix: { cut: 6, sprain: 4, fracture: 3, indigestion: 3, panic: 3, coin: 1.5, gastro: 3, obstruction: 2, appendicitis: 3, bleeding: 2, heart: 2, headache: 3, brain: 2 } }
+],
 // needXp / needRep: total experience and reputation required to move up from this level.
 // mix = how often each case walks in. nurse = can hire a nurse at this level.
 LEVELS: [
   { name: 'On your own', gapStart: 38, gapEnd: 15, bursts: [200], burstSize: [2], nurse: false, needXp: 20, needRep: 55,
-    mix: { cut: 5, sprain: 3, fracture: 1.5, indigestion: 3, panic: 2, coin: 1, appendicitis: 2.5, bleeding: 0, heart: 0, headache: 2.5, brain: 1.2 } },
+    mix: { cut: 5, sprain: 3, fracture: 1.5, indigestion: 3, panic: 2, coin: 1, gastro: 2, obstruction: 1, appendicitis: 2.5, bleeding: 0, heart: 0, headache: 2.5, brain: 1.2 } },
   { name: 'Word gets around', gapStart: 22, gapEnd: 8, bursts: [135, 225], burstSize: [2, 3], nurse: true, needXp: 0, needRep: 0,
-    mix: { cut: 8, sprain: 5, fracture: 2.5, indigestion: 4, panic: 3, coin: 1.5, appendicitis: 2.5, bleeding: 1, heart: 1.5, headache: 3, brain: 1.2 } }
+    mix: { cut: 8, sprain: 5, fracture: 2.5, indigestion: 4, panic: 3, coin: 1.5, gastro: 3, obstruction: 1.5, appendicitis: 2.5, bleeding: 1, heart: 1.5, headache: 3, brain: 1.2 } }
 ],
 // minor = loses patience and walks out. A cut only needs patching up; an ankle can hide a fracture. surgery = needs an operation you can't do yet.
 // meds = chance that medicine works when stable, getting worse, critical. Fixed by one roll when they walk in.
@@ -42,6 +56,12 @@ ILL: {
   appendicitis: { name: 'Appendicitis', surgery: 1, meds: [0.85, 0.35, 0], decay: .7, home: 0, ease: 0, age: [4, 60], complaint: { belly: 1 },
     pain: [2, 8], sweat: [0, 7], pale: [0, 6], temp: [2, 6], pulse: [3, 7], bp: [4, 7], grow: { pain: 4, temp: 4 },
     clue: { moved: .5, meal: .2, none: .3 }, note: 'Belly pain with a fever that climbs. Pain may move to the lower right. Medicine often works early, rarely later. Otherwise it needs surgery: transfer.' },
+  gastro: { name: 'Stomach flu', decay: 0.35, home: 0.4, ease: 0, age: [2, 85], complaint: { belly: 1 },
+    pain: [2, 7], sweat: [1, 7], pale: [1, 7], temp: [2, 6], pulse: [3, 8], bp: [3, 6], grow: { pale: 3, bp: -2 },
+    clue: { food: .55, meal: .1, none: .35 }, note: 'Belly pain and fever, like appendicitis, often after bad food. Fluids fix it. Ignored, it slowly dries the patient out.' },
+  obstruction: { name: 'Bowel obstruction', surgery: 1, meds: [0.7, 0.25, 0], decay: 0.55, home: 0, ease: 0, age: [25, 88], complaint: { belly: 1 },
+    pain: [2, 8], sweat: [0, 7], pale: [0, 6], temp: [0, 3], pulse: [2, 7], bp: [4, 7], grow: { pain: 4, temp: 4, pale: 3 },
+    clue: { blocked: .55, before: .1, none: .35 }, note: 'Starts like indigestion, then the pain climbs and a fever sets in. Medicine sometimes works early. Otherwise it needs surgery: transfer.' },
   bleeding: { name: 'Internal bleeding', surgery: 1, decay: 1.0, home: 0, ease: 0, age: [5, 80], complaint: { belly: .75, chest: .25 },
     pain: [2, 8], sweat: [0, 7], pale: [2, 8], temp: [0, 3], pulse: [4, 9], bp: [1, 5], grow: { pale: 4, bp: -3 },
     clue: { fall: .55, before: .1, none: .35 }, note: 'Pale, fast pulse, low pressure. Often after a fall. Gets worse quickly. Only surgery helps: transfer.' },
@@ -53,7 +73,7 @@ ILL: {
     clue: { stress: .4, before: .3, none: .3 }, note: 'A painkiller fixes it. Sent home without one, some come back.' },
   brain: { name: 'Brain bleed', surgery: 1, decay: 0.8, home: 0, ease: 0, age: [15, 85], complaint: { head: 1 },
     pain: [4, 9], sweat: [0, 6], pale: [1, 7], temp: [0, 3], pulse: [1, 5], bp: [6, 10], grow: { pain: 3, pale: 3 },
-    clue: { sudden: .45, fall: .25, none: .3 }, note: 'Can look like any headache. High pressure with a calm pulse, or pain that hit all at once. A painkiller only hides it. Transfer. You have no brain scan yet.' },
+    clue: { sudden: .45, fall: .25, none: .3 }, note: 'Can look like any headache. High pressure with a calm pulse, or pain that hit all at once. A painkiller only hides it. Transfer. Until you discover the brain scan, it is a guess.' },
   coin: { name: 'Swallowed coin', decay: 0, home: 0, ease: 0, age: [2, 9], complaint: { belly: .8, chest: .2 },
     pain: [2, 8], sweat: [0, 6], pale: [0, 6], temp: [0, 3], pulse: [2, 6], bp: [4, 6], grow: {},
     clue: { alone: .55, meal: .15, none: .3 }, note: 'Small children. Normal vitals. Stable, but it will not pass by itself tonight.' } }

@@ -14,7 +14,7 @@ const vit = p => ({ temp: ER.stepOf(p, 'temp'), pulse: ER.stepOf(p, 'pulse'), bp
 // --- Learn P(feature | illness) by sampling the generator
 const T = {}, S = 20000, g0 = ER.newGame(1);
 for (const k of KEYS) { T[k] = {}; for (let i = 0; i < S; i++) { const p = ER.makePatient(g0, k); if (ILL[k].decay) p.hp = 50 + 50 * (i / S); const f = { ...free(p), ...vit(p), clue: p.clue }; for (const s in f) { const q = s + f[s]; T[k][q] = (T[k][q] || 0) + 1 / S; } } }
-function odds(f, ruled = [], level = 2) { const o = {}; let z = 0; for (const k of KEYS) { let v = ruled.includes(k) ? 0 : ER.LEVELS[level - 1].mix[k]; for (const s in f) v *= (T[k][s + f[s]] || 1e-4); o[k] = v; z += v; } for (const k of KEYS) o[k] /= z || 1; return o; }
+function odds(f, ruled = [], mix = ER.LEVELS[1].mix) { const o = {}; let z = 0; for (const k of KEYS) { let v = ruled.includes(k) ? 0 : mix[k]; for (const s in f) v *= (T[k][s + f[s]] || 1e-4); o[k] = v; z += v; } for (const k of KEYS) o[k] /= z || 1; return o; }
 const best = o => KEYS.reduce((a, b) => o[b] > o[a] ? b : a);
 
 // --- 1. Can the illnesses be told apart?
@@ -34,22 +34,22 @@ const BOTS = {
 };
 // Ankles: chance of a fracture from pain and hint
 const ankle = {}; for (const k of ['sprain', 'fracture']) { ankle[k] = {}; for (let i = 0; i < S; i++) { const p = ER.makePatient(g0, k); for (const q of ['p' + ER.stepOf(p, 'pain'), 'c' + p.clue]) ankle[k][q] = (ankle[k][q] || 0) + 1 / S; } }
-const broken = (p, G) => { if (p.scan) return +(p.scan === 'fracture'); if (p.back) return 1; const v = k => ER.LEVELS[G.level - 1].mix[k] * (ankle[k]['p' + ER.stepOf(p, 'pain')] || 1e-4) * (p.ask ? ankle[k]['c' + p.ask] || 1e-4 : 1); return v('fracture') / (v('fracture') + v('sprain')); };
+const broken = (p, G) => { if (p.scan) return +(p.scan === 'fracture'); if (p.back) return 1; const v = k => ER.lv(G).mix[k] * (ankle[k]['p' + ER.stepOf(p, 'pain')] || 1e-4) * (p.ask ? ankle[k]['c' + p.ask] || 1e-4 : 1); return v('fracture') / (v('fracture') + v('sprain')); };
 function minorMove(G, p, bot, plan) { const n = G.nurse.hired ? 'triage' : 'patch';
   if (p.complaint !== 'ankle') return ER.act(G, p.id, n);
   if (plan === 'bandage' && !p.back) return ER.act(G, p.id, n);
-  if (plan === 'xray' && ER.hasXray(G) && !p.scan && !p.back) return ER.act(G, p.id, 'scan');
+  if (plan === 'xray' && ER.has(G, 'xray') && !p.scan && !p.back) return ER.act(G, p.id, 'scan');
   if (plan === 'homeAnkles' && !p.back) return ER.act(G, p.id, 'home');
   const f = broken(p, G); if (bot.info && !p.ask && !p.back && !p.scan) return ER.act(G, p.id, 'ask');
-  if (!ER.hasXray(G)) return f > (plan === 'careful' ? .15 : .45) ? ER.act(G, p.id, 'transfer') : ER.act(G, p.id, n) || ER.act(G, p.id, 'home');
+  if (!ER.has(G, 'xray')) return f > (plan === 'careful' ? .15 : .45) ? ER.act(G, p.id, 'transfer') : ER.act(G, p.id, n) || ER.act(G, p.id, 'home');
   return f > .5 ? ER.act(G, p.id, 'treat', 'fracture') || (p.ruled.includes('fracture') && ER.act(G, p.id, n)) : ER.act(G, p.id, n) || ER.act(G, p.id, 'home'); }
 function play(bot, seed, slow, o, plan = 'mixed') {
   const G = ER.newGame(seed, o); let wait = 0;
-  while (!G.over) {
-    ER.step(G, .25); if ((wait -= .25) > 0) continue;
+  while (!G.over && !(G.stage && (G.level >= 3 || G.t > 14400))) {
+    ER.step(G, .25); if (G.stage && G.level === 2 && !G.at2) G.at2 = [G.t, G.next]; if ((wait -= .25) > 0) continue;
     const minor = G.pts.find(p => p.state === 'waiting' && ILL[p.ill].minor && !p.triaged && !(G.you && G.you.id === p.id));
     const w = G.pts.filter(p => p.state === 'waiting' && !ILL[p.ill].minor && !(G.you && G.you.id === p.id)); if (!w.length) { if (minor && minorMove(G, minor, bot, plan)) wait = slow; continue; }
-    const info = w.map(p => { const o = p.scan ? Object.fromEntries(KEYS.map(k => [k, +(k === p.scan)])) : odds(see(p), p.ruled, G.level); const b = best(o);
+    const info = w.map(p => { const o = p.scan ? Object.fromEntries(KEYS.map(k => [k, +(k === p.scan)])) : odds(see(p), p.ruled, ER.lv(G).mix); const b = best(o);
       return { p, o, b, sure: o[b], safe: p.back || p.tried ? 0 : KEYS.reduce((a, k) => a + o[k] * ILL[k].home, 0), urgent: KEYS.reduce((a, k) => a + o[k] * ILL[k].decay, 0) * (1 + 2 * ER.condition(p)) }; }).sort((a, b) => b.urgent - a.urgent);
     let did = false; const act = (...a) => did = ER.act(G, ...a);
     const done = x => bot.skip && (x.p.ask || x.p.vitals) && (x.sure >= bot.need(w.length) || x.safe >= bot.home);
@@ -58,7 +58,7 @@ function play(bot, seed, slow, o, plan = 'mixed') {
     const h = !did && info.find(x => x.p.complaint !== 'head' && ready(x) && x.safe >= Math.min(bot.home, x.p.scan && ILL[x.p.ill].home >= .5 ? 1 : 9)); if (h) act(h.p.id, 'home');
     if (!did && !G.you && bot.info) { const x = info.find(x => !x.p.scan && !x.p.vitals && !done(x)) || info.find(x => !x.p.scan && !x.p.ask && !done(x)); if (x) act(x.p.id, x.p.vitals ? 'ask' : 'vitals'); }
     // Headaches: no scan, so painkiller or transfer
-    if (!did) for (const x of info) { if (did || x.p.complaint !== 'head' || !ready(x)) continue; if (plan === 'pill' || (plan !== 'moveHeads' && x.o.brain < .25 && !x.p.tried)) act(x.p.id, 'pill'); else act(x.p.id, 'transfer'); }
+    if (!did) for (const x of info) { if (did || x.p.complaint !== 'head' || !ready(x)) continue; if (ER.has(G, 'brain') && !x.p.scan && !x.p.tried && x.o.brain > .05) { act(x.p.id, 'scan'); continue; } if (plan === 'pill' || (plan !== 'moveHeads' && x.o.brain < .25 && !x.p.tried)) act(x.p.id, 'pill'); else act(x.p.id, 'transfer'); }
     // Serious and sure enough: medicine or transfer, depending on the plan
     const cut = x => x.p.complaint !== 'head' && ILL[x.b].surgery && ready(x) && (x.p.scan || x.sure >= bot.need(w.length));
     for (const x of info) { if (did || !cut(x)) continue; const meds = ER.medsOk(x.p, x.b), early = ER.condition(x.p) === 0;
@@ -71,8 +71,8 @@ function play(bot, seed, slow, o, plan = 'mixed') {
   return G;
 }
 const slow = 4, line = (name, bot, o, plan) => { const a = { learn: 0, rep: 0, xp: 0, n: 0, lost: 0, clean: 0, walked: 0, tried: 0, saved: 0, moved: 0, left: 0 };
-  for (let i = 0; i < N; i++) { const G = play(bot, 1000 + i, slow, o, plan), c = f => G.pts.filter(f).length; a.rep += G.rep; a.xp += G.xp; a.learn += G.learn - (o.learn || 0); a.n += G.pts.length; const l = c(p => p.out === 'lost'); a.lost += l; a.clean += !l; a.walked += c(p => p.out === 'walked'); a.tried += c(p => p.tried); a.saved += c(p => p.tried && p.out !== 'lost'); a.moved += c(p => p.out === 'transferred'); a.left += c(p => p.out === 'left'); }
-  const f = (k, d = 1) => (a[k] / N).toFixed(d); console.log(`  ${name.padEnd(34)} rep ${f('rep').padStart(5)}  xp ${f('xp')}  X-ray pts ${f('learn')}  patients ${f('n')}  lost ${f('lost', 2)}  no deaths ${Math.round(a.clean / N * 100)}%  walked out ${f('walked')}  transferred ${f('moved')}  gamble failed ${f('tried', 2)} (saved ${f('saved', 2)})  left ${f('left')}`); };
+  for (let i = 0; i < N; i++) { const G = play(bot, 1000 + i, slow, o, plan), c = f => G.pts.filter(f).length; a.rep += G.rep; a.xp += G.xp; a.learn += G.learn.xray + G.learn.brain - (o.learn ? (o.learn.xray || 0) + (o.learn.brain || 0) : 0); a.n += G.pts.length; const l = c(p => p.out === 'lost'); a.lost += l; a.clean += !l; a.walked += c(p => p.out === 'walked'); a.tried += c(p => p.tried); a.saved += c(p => p.tried && p.out !== 'lost'); a.moved += c(p => p.out === 'transferred'); a.left += c(p => p.out === 'left'); }
+  const f = (k, d = 1) => (a[k] / N).toFixed(d); console.log(`  ${name.padEnd(34)} rep ${f('rep').padStart(5)}  xp ${f('xp')}  research ${f('learn')}  patients ${f('n')}  lost ${f('lost', 2)}  no deaths ${Math.round(a.clean / N * 100)}%  walked out ${f('walked')}  transferred ${f('moved')}  gamble failed ${f('tried', 2)} (saved ${f('saved', 2)})  left ${f('left')}`); };
 console.log(`\n${N} shifts each, crowd x${CROWD}, ${slow}s of thinking per action`);
 for (const [name, o] of [['Level 1', { level: 1 }], ['Level 2, no nurse', { level: 2 }], ['Level 2, nurse', { level: 2, nurse: true }]]) { console.log(name); for (const b in BOTS) line(b, BOTS[b], o); }
 console.log('Appendicitis plans (judgment style, level 1)');
@@ -80,4 +80,11 @@ for (const p of ['medicine', 'transfer', 'mixed']) line({ medicine: 'Always medi
 console.log('Headache plans (judgment style, level 1)');
 for (const p of ['pill', 'moveHeads', 'mixed']) line({ pill: 'Always painkiller', moveHeads: 'Always transfer', mixed: 'Read the signs first' }[p], BOTS['Judgment: stops when sure enough'], { level: 1 }, p);
 for (const learn of [0, 99]) { console.log(`Ankle plans (judgment style, level 2 with nurse, ${learn ? 'X-ray discovered' : 'no X-ray yet'})`);
-  for (const p of learn ? ['homeAnkles', 'bandage', 'xray', 'mixed'] : ['homeAnkles', 'bandage', 'careful', 'mixed']) line({ homeAnkles: 'Send every ankle home', bandage: 'Bandage every ankle', xray: 'X-ray every ankle', careful: 'Transfer at the slightest doubt', mixed: 'Read pain, ask, then decide' }[p], BOTS['Judgment: stops when sure enough'], { level: 2, nurse: true, learn }, p); }
+  for (const p of learn ? ['homeAnkles', 'bandage', 'xray', 'mixed'] : ['homeAnkles', 'bandage', 'careful', 'mixed']) line({ homeAnkles: 'Send every ankle home', bandage: 'Bandage every ankle', xray: 'X-ray every ankle', careful: 'Transfer at the slightest doubt', mixed: 'Read pain, ask, then decide' }[p], BOTS['Judgment: stops when sure enough'], { level: 2, nurse: true, learn: { xray: learn } }, p); }
+
+console.log('Brain scan (judgment style, level 2 with nurse)');
+for (const brain of [0, 99]) line(brain ? 'Discovered' : 'Not yet', BOTS['Judgment: stops when sure enough'], { level: 2, nurse: true, learn: { brain } });
+console.log('Stages mode: time and patients to reach each stage');
+for (const b in BOTS) { let a = 0, n = 0, z = 0, zn = 0, two = 0, three = 0, lost = 0; const K = Math.min(N, 60);
+  for (let i = 0; i < K; i++) { const G = play(BOTS[b], 5000 + i, slow, { stage: true }); if (G.at2) { two++; a += G.at2[0]; n += G.at2[1]; } if (G.level >= 3) { three++; z += G.t; zn += G.next; } lost += (G.tally.lost || 0) / G.next * 100; }
+  console.log(`  ${b.padEnd(34)} stage 2: ${two}/${K}, ${(a / two / 60).toFixed(0)} min, ${(n / two).toFixed(0)} patients   stage 3: ${three}/${K}, ${(z / three / 60).toFixed(0)} min, ${(zn / three).toFixed(0)} patients   lost ${(lost / K).toFixed(1)}%`); }

@@ -31,13 +31,22 @@ Three skills, all used at once:
 
 ## 2. Rules
 
+### Two modes
+
+- **Stages, no clock** (default, and Patrice's preference: a countdown is stressful, and stress is not the point). The game never ends. Reputation is points times 10 with no ceiling, and reaching a target opens the next stage: 500, then 1500. A stage is never lost. Arrivals stop while the waiting room is full (4, 6, 8 patients), minor patients are twice as patient, and orders can be given while paused. The whole game is saved in the browser. The nurse joins at stage 2.
+- **Five-minute shifts.** The original mode, with levels, experience and an end-of-shift report.
+
+Both use the same engine; `G.stage` tells them apart. Discoveries are kept separately in each mode.
+
+### Actions
+
 `calibration.js` holds every number. This section explains the intent.
 
 | Action | Uses | Result |
 |---|---|---|
 | Ask / Vitals | You | One hint / temperature, pulse, pressure |
 | Patch up | You | Fixes a cut. On an ankle it is a bandage: right for a sprain, wrong for a fracture |
-| Run tests | Room | The illness, always right. Belly and chest only. (`scan` in the code) |
+| Run tests | Room | The illness, always right. Belly and chest, and heads once the brain scan is discovered. (`scan` in the code) |
 | X-ray, Cast | Room | Ankles only, once discovered |
 | Treat | Room | Cures if right; a wrong treatment costs health |
 | Medicine (appendicitis) | Room | A gamble, see below |
@@ -59,7 +68,7 @@ Three skills, all used at once:
 - Until then, ankles compete with appendicitis and brain bleeds for the one ambulance.
 - It unlocks at once, in the middle of a shift. Expect about three shifts.
 
-Reuse this pattern for the brain scan (headaches transferred) and surgery (appendicitis and bleeding transferred).
+The brain scan works the same way: transfer brain bleeds, 4 points. It gives certainty on headaches; a bleed still needs a transfer. Reuse the pattern for surgery (appendicitis, bowel obstruction and internal bleeding transferred). To add one, add an entry to `DISCOVER` and check `has(G, key)`.
 
 **Minor cases** get impatient at 35 s and walk out at 60 s.
 
@@ -82,6 +91,8 @@ Reuse this pattern for the brain scan (headaches transferred) and surgery (appen
 | Tension headache | head | No | Painkiller |
 | Swallowed coin | belly, chest | Stable | Treat |
 | Appendicitis | belly | Yes | Medicine early, or transfer |
+| Stomach flu | belly | Slowly | Treat (fluids). Looks like appendicitis: fever and belly pain |
+| Bowel obstruction | belly | Yes | Starts like indigestion, then degenerates. Medicine early (70%, then 25%), or transfer |
 | Internal bleeding | belly, chest | Yes | Transfer |
 | Brain bleed | head | Yes | Transfer |
 | Heart attack | chest, belly | Yes | Treat, fast |
@@ -92,20 +103,21 @@ Game simplifications, not medical facts.
 
 `node simulate.js [shifts] [crowd] [illness.setting=value ...]`
 
-Results at 300 shifts, 4 s of thinking per action, average final reputation, X-ray not discovered yet:
+Results at 150 shifts, 4 s of thinking per action, average final reputation, X-ray not discovered yet:
 
 | Style | Level 1 | Level 2 alone | Level 2 with nurse |
 |---|---|---|---|
-| Gambler | 56 | 45 | 46 |
-| Perfectionist | 67 | 72 | 73 |
-| Thorough | 68 | 71 | 72 |
-| Judgment | 67 | 73 | 74 |
+| Gambler | 48 | 35 | 35 |
+| Perfectionist | 69 | 72 | 73 |
+| Thorough | 71 | 71 | 73 |
+| Judgment | 69 | 74 | 75 |
 
 Balance to protect after any change:
 
-- **Appendicitis:** medicine early (70) beats always transferring (63), at the price of the occasional emergency.
-- **Headache:** reading the signs first (70) beats always painkiller (61) and always transfer (63).
-- **Ankles** (level 2 with nurse), before X-ray: all sent home 64, all bandaged 72, transferred at the slightest doubt 72, reading pain and asking 74. After: 68, 75, all X-rayed 79, reading pain and asking 79. X-ray is worth about 5 points.
+- **Stages:** careful bots reach stage 2 in about 13 minutes (33 patients) and stage 3 in about 32 (95 patients). The gambler needs about 90 minutes for stage 2.
+- **Appendicitis:** medicine early (69) beats always transferring (63), at the price of the occasional emergency.
+- **Headache:** reading the signs first (69) beats always painkiller (63) and always transfer (63). The brain scan saves lives but does not raise the score, because it ties up the room.
+- **Ankles** (level 2 with nurse), before X-ray: all sent home 66, all bandaged 72, transferred at the slightest doubt 73, reading pain and asking 75. After: 68, 75, all X-rayed 78, reading pain and asking 77.
 - **Rescue:** at level 2, bots save about 85% of failed gambles, about 80% when crowded (1.6x). If it reaches 100%, the gamble has no teeth.
 - **Nurse:** she helps, but only slightly in simulation, because bots never forget a patient. Check with people.
 
@@ -116,7 +128,7 @@ The bots do not show whether the game is fun, or how hard it is for a person.
 1. **Playtest** `index.html` with 3 to 5 people. Patrice's first session: fun as it is, but the start was too fast (since slowed). Watch in silence. Do they ask for another shift? Do they blame themselves or the game?
 2. **Extract the engine** into its own module with unit tests. Keep it free of UI code, seeded, and with plain JSON state. Same seed and same actions must give the same shift.
 3. **Turn the simulator into a test** that fails if the section 4 targets break.
-4. **Level 3 ideas:** discover surgery (ties up you and the room), then the brain scan, then an operating room. Also: an observation bed, and minor cases that turn out not to be minor.
+4. **Level 3 ideas:** discover surgery (ties up you and the room), then an operating room. Also: an observation bed, and minor cases that turn out not to be minor.
 5. **More illnesses,** up to about 20 over about 8 symptoms. Run the simulator after each one.
 
 Not in this prototype: money, more rooms, graphics, sound, accounts, ads, purchases.
