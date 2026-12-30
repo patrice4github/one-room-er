@@ -85,6 +85,6 @@ for (const learn of [0, 99]) { console.log(`Ankle plans (judgment style, level 2
 console.log('Brain scan (judgment style, level 2 with nurse)');
 for (const brain of [0, 99]) line(brain ? 'Discovered' : 'Not yet', BOTS['Judgment: stops when sure enough'], { level: 2, nurse: true, learn: { brain } });
 console.log('Stages mode: time and patients to reach each stage');
-for (const b in BOTS) { let a = 0, n = 0, z = 0, zn = 0, two = 0, three = 0, lost = 0; const K = Math.min(N, 60);
-  for (let i = 0; i < K; i++) { const G = play(BOTS[b], 5000 + i, slow, { stage: true }); if (G.at2) { two++; a += G.at2[0]; n += G.at2[1]; } if (G.level >= 3) { three++; z += G.t; zn += G.next; } lost += (G.tally.lost || 0) / G.next * 100; }
-  console.log(`  ${b.padEnd(34)} stage 2: ${two}/${K}, ${(a / two / 60).toFixed(0)} min, ${(n / two).toFixed(0)} patients   stage 3: ${three}/${K}, ${(z / three / 60).toFixed(0)} min, ${(zn / three).toFixed(0)} patients   lost ${(lost / K).toFixed(1)}%`); }
+for (const b in BOTS) { let a = 0, n = 0, z = 0, zn = 0, two = 0, three = 0, lost = 0, gone = 0; const K = Math.min(N, 60);
+  for (let i = 0; i < K; i++) { const G = play(BOTS[b], 5000 + i, slow, { stage: true }); if (G.at2) { two++; a += G.at2[0]; n += G.at2[1]; } if (G.level >= 3) { three++; z += G.t; zn += G.next; } lost += (G.tally.lost || 0) / G.next * 100; gone += G.tally.turned || 0; }
+  console.log(`  ${b.padEnd(34)} stage 2: ${two}/${K}, ${(a / two / 60).toFixed(0)} min, ${(n / two).toFixed(0)} patients   stage 3: ${three}/${K}, ${(z / three / 60).toFixed(0)} min, ${(zn / three).toFixed(0)} patients   lost ${(lost / K).toFixed(1)}%   turned away ${(gone / K).toFixed(1)}`); }

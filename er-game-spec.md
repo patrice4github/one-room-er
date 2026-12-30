@@ -33,7 +33,7 @@ Three skills, all used at once:
 
 ### Two modes
 
-- **Stages, no clock** (default, and Patrice's preference: a countdown is stressful, and stress is not the point). The game never ends. Reputation is points times 10 with no ceiling, and reaching a target opens the next stage: 500, then 1500. A stage is never lost. Arrivals stop while the waiting room is full (4, 6, 8 patients), minor patients are twice as patient, and orders can be given while paused. The whole game is saved in the browser. The nurse joins at stage 2.
+- **Stages, no clock** (default, and Patrice's preference: a countdown is stressful, and stress is not the point). The game never ends. Reputation is points times 10 with no ceiling, and reaching a target opens the next stage: 500, then 1500. A stage is never lost. The waiting room has 4, 6, then 8 seats. When it is full, new patients leave at once and reputation drops by 10. Whoever is with the doctor or in the treatment room does not take a seat. Minor patients are twice as patient as in shifts. Pause freezes everything, orders included: care is timely. Serious patients who are ignored die. The whole game is saved in the browser. The nurse joins at stage 2.
 - **Five-minute shifts.** The original mode, with levels, experience and an end-of-shift report.
 
 Both use the same engine; `G.stage` tells them apart. Discoveries are kept separately in each mode.
@@ -76,6 +76,8 @@ The brain scan works the same way: transfer brain bleeds, 4 points. It gives cer
 
 - Level 1, On your own: minor cases, harmless illnesses, appendicitis, headaches. Move up at 20 experience and 55 reputation, about two good shifts.
 - Level 2, Word gets around: more patients, plus heart attacks and internal bleeding. A nurse can be hired. She patches up minor cases, but only after you have talked to them (3 s instead of 9). The player is a do-it-all: triage clerk now, surgeon later.
+
+**Badges.** A circled letter on every patient: H head, G belly, C chest, I injury. Belly and chest start as **?** until the player asks or checks vitals, because either can be anything. Tests make the badge solid, and can change it (belly pain that is a heart attack becomes C).
 
 **Screen.** Patients on the left, the boxy hospital and patient log on the right; tabs on phones. The log shows only what the player could have noticed. The Calibration panel can copy, edit and try the numbers in memory.
 
@@ -140,6 +142,7 @@ Ask Patrice; do not decide these alone.
 - **Humour:** serious, light, or absurd? The coin is the only silly case so far.
 - **Pace:** real time, or pausing whenever a patient is open? Reading under pressure may be stressful in the wrong way.
 - **Pause:** it currently blocks actions. Should planning while paused be allowed?
+- **Growth:** Patrice wants to buy a bigger waiting room and hire doctors and surgeons later. `STAGES[].max` is ready to become an upgrade.
 - **Money:** proposed as the tool between shifts (second bed, faster scan, a nurse), with reputation as the score.
 - **Ending:** proposed as a finite campaign, then an endless night mode.
 - **Late game:** patients who cannot be cured, where the question becomes "what is the best I can do?"
