@@ -33,10 +33,10 @@ Three skills, all used at once:
 
 ### Two modes
 
-- **Stages, no clock** (default, and Patrice's preference: a countdown is stressful, and stress is not the point). The game never ends. Reputation is points times 10 with no ceiling, and reaching a target opens the next stage: 500, then 1500. A stage is never lost. The waiting room has 4, 6, then 8 seats. When it is full, new patients leave at once and reputation drops by 10. Whoever is with the doctor or in the treatment room does not take a seat. Minor patients are twice as patient as in shifts. Pause freezes everything, orders included: care is timely. Serious patients who are ignored die. The whole game is saved in the browser. The nurse joins at stage 2.
+- **Stages, no clock** (default, and Patrice's preference: a countdown is stressful, and stress is not the point). The game never ends. Reputation is points times 10 with no ceiling, and reaching a target opens the next stage: 500, then 1500. A stage is never lost. The waiting room has limited seats. When it is full, new patients leave at once and reputation drops by 10. Whoever is with the doctor or in the treatment room does not take a seat. Minor patients are twice as patient as in shifts. Pause freezes everything, orders included: care is timely. Serious patients who are ignored die. The whole game is saved in the browser. The nurse joins at stage 2.
 - **Five-minute shifts.** The original mode, with levels, experience and an end-of-shift report.
 
-Both use the same engine; `G.stage` tells them apart. Discoveries are kept separately in each mode.
+Both use the same engine; `G.stage` tells them apart. Knowledge is kept separately in each mode.
 
 ### Actions
 
@@ -56,19 +56,20 @@ Both use the same engine; `G.stage` tells them apart. Discoveries are kept separ
 | Send home | Nothing | Works by a chance per illness (`home`) |
 | Wait and see | Nothing | Harmless illnesses ease; serious ones do not |
 
-**The gamble.** Surgery is not discovered yet. Appendicitis can be treated with medicine: 85% when stable, 35% when getting worse, never when critical. The button says "likely", "long shot" or "too late". One roll at walk-in decides it (`luck`), so no dice follow the decision. If medicine or a painkiller fails, the patient comes back critical with 20 seconds to live. Starting to **stabilize** (8 s, you only) stops that clock and leaves them just strong enough for the ambulance, for about 15 s. It works once per patient, on any critical patient. Patrice's intent: you can still save them, if you are not too tied up.
+**The gamble.** Appendicitis can be treated with medicine: 85% when stable, 35% when getting worse, never when critical. The button says "likely", "long shot" or "too late". One roll at walk-in decides it (`luck`), so no dice follow the decision. If medicine or a painkiller fails, the patient comes back critical with 20 seconds to live. Starting to **stabilize** (8 s, you only) stops that clock and leaves them just strong enough for the ambulance, for about 15 s. It works once per patient, on any critical patient. Patrice's intent: you can still save them, if you are not too tied up.
 
 **Pain matters.** Ankles look alike, and pain is the main clue: a fracture usually hurts more, and hurts more still when it comes back. Asking or an X-ray settles doubt. A patient who comes back costs reputation (4 for an ankle, 6 otherwise), multiplied by how many times that patient has come back, and the message shows the hit. The hit is the same for a sprain and a fracture, so the number never gives the answer away. The nurse only bandages, so sending her an ankle is a small gamble. Do not show a pain label where it means nothing (a cut shows none).
 
-**Discoveries.** New equipment is earned through the patients who needed it. X-ray (with the cast) is the first: 5 points (`DISCOVER.xray`), kept between shifts.
+**Knowledge and reputation. No money, ever:** Patrice finds it too common, and it brings nothing new.
 
-- Fracture transferred after it came back: +1. Patrice's rule: at least the patient does not suffer more.
-- Fracture transferred on the first visit: +2, so that hurting patients is never the best way to learn.
-- A sprain transferred: no points, and the usual penalty for a needless transfer.
-- Until then, ankles compete with appendicitis and brain bleeds for the one ambulance.
-- It unlocks at once, in the middle of a shift. Expect about three shifts.
+- **Knowledge is what you can do.** One percentage per field (G belly, C chest, H head, I injury), starting at 5%. The overall figure is their average.
+- **You learn when you find out the truth:** a cure, a safe trip home, or word from the other hospital. Each illness can teach a fixed amount (`teach`), and each case gives a share of what is left, so new illnesses teach most and routine teaches almost nothing. Half as much if the patient had to come back.
+- **Discoveries** (`DISCOVER`): X-ray at injury 20%, brain scan at head 25%, surgery at belly 40%. They unlock at once, mid-game. To add one, add an entry and check `has(G, key)`.
+- **Distant goals** (`SOMEDAY`): heart surgery, brain surgery, and brain transplant at head 100%. Today's illnesses top out around 44% overall. Every new illness raises the ceiling. Do not stretch the numbers to fill time.
+- **Reputation is what others give you.** It opens stages and grants waiting room seats (`GRANTS`: 4 seats, then +2 at 250, 1000 and 2500), for good. Next candidates: a second ambulance, a second room, a doctor, a surgeon.
+- **The notebook gives hints:** what you can do, what needs more knowledge, and one line per illness that grows into the full note once you have learned 30% of it.
 
-The brain scan works the same way: transfer brain bleeds, 4 points. It gives certainty on headaches; a bleed still needs a transfer. Reuse the pattern for surgery (appendicitis, bowel obstruction and internal bleeding transferred). To add one, add an entry to `DISCOVER` and check `has(G, key)`.
+**Surgery** (belly only) ties up both the doctor and the room for 25 s and cures appendicitis, obstruction and bleeding at any point. Operating for the wrong illness costs a lot of health and 9 reputation (90 in stages).
 
 **Minor cases** get impatient at 35 s and walk out at 60 s.
 
@@ -116,7 +117,8 @@ Results at 150 shifts, 4 s of thinking per action, average final reputation, X-r
 
 Balance to protect after any change:
 
-- **Stages:** careful bots reach stage 2 in about 13 minutes (33 patients) and stage 3 in about 32 (95 patients). The gambler needs about 90 minutes for stage 2.
+- **Stages:** careful bots reach stage 2 in about 13 minutes, X-ray at 16, surgery at 27, brain scan at 29, stage 3 at 31. Knowledge is about 42% after one hour and 44% after two. The gambler needs an hour for stage 2.
+- **Surgery** cuts deaths by more than half (0.08 to 0.03 per shift) for about the same score, and more minor patients walk out meanwhile.
 - **Appendicitis:** medicine early (69) beats always transferring (63), at the price of the occasional emergency.
 - **Headache:** reading the signs first (69) beats always painkiller (63) and always transfer (63). The brain scan saves lives but does not raise the score, because it ties up the room.
 - **Ankles** (level 2 with nurse), before X-ray: all sent home 66, all bandaged 72, transferred at the slightest doubt 73, reading pain and asking 75. After: 68, 75, all X-rayed 78, reading pain and asking 77.
@@ -130,7 +132,7 @@ The bots do not show whether the game is fun, or how hard it is for a person.
 1. **Playtest** `index.html` with 3 to 5 people. Patrice's first session: fun as it is, but the start was too fast (since slowed). Watch in silence. Do they ask for another shift? Do they blame themselves or the game?
 2. **Extract the engine** into its own module with unit tests. Keep it free of UI code, seeded, and with plain JSON state. Same seed and same actions must give the same shift.
 3. **Turn the simulator into a test** that fails if the section 4 targets break.
-4. **Level 3 ideas:** discover surgery (ties up you and the room), then an operating room. Also: an observation bed, and minor cases that turn out not to be minor.
+4. **More content:** new illnesses, chest first since it has no discovery yet, then grants beyond seats. Also: an observation bed, and minor cases that turn out not to be minor.
 5. **More illnesses,** up to about 20 over about 8 symptoms. Run the simulator after each one.
 
 Not in this prototype: money, more rooms, graphics, sound, accounts, ads, purchases.
@@ -142,8 +144,7 @@ Ask Patrice; do not decide these alone.
 - **Humour:** serious, light, or absurd? The coin is the only silly case so far.
 - **Pace:** real time, or pausing whenever a patient is open? Reading under pressure may be stressful in the wrong way.
 - **Pause:** it currently blocks actions. Should planning while paused be allowed?
-- **Growth:** Patrice wants to buy a bigger waiting room and hire doctors and surgeons later. `STAGES[].max` is ready to become an upgrade.
-- **Money:** proposed as the tool between shifts (second bed, faster scan, a nurse), with reputation as the score.
+- **Length:** Patrice finished Builderment in 30 to 40 hours. Suggested target here: 8 to 10 hours, with something new every 10 to 15 minutes at first, then every half hour. Today there is about 45 minutes of new things.
 - **Ending:** proposed as a finite campaign, then an endless night mode.
 - **Late game:** patients who cannot be cured, where the question becomes "what is the best I can do?"
 - **Technology for the mobile version:** not chosen.

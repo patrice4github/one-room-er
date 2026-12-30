@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>One room ER</title>
-<meta name="claude:search" content="A text-and-boxes emergency room game prototype. The player runs a five-minute shift with one treatment room, questioning, treating, transferring or sending patients home before they get worse, and earns reputation to reach new stages, discover X-ray and brain scan, and get a nurse. Play without a clock, or in five-minute shifts. White page with a red hospital-sign header. A triage, diagnosis and time-management game in the spirit of hospital sims. A boxy hospital map shows patients as boxes moving between rooms, with a log of how each case develops.">
+<meta name="claude:search" content="A text-and-boxes emergency room game prototype. The player runs a five-minute shift with one treatment room, questioning, treating, transferring or sending patients home before they get worse, and earns reputation to reach new stages, and knowledge to discover X-ray, brain scan and surgery. Play without a clock, or in five-minute shifts. White page with a red hospital-sign header. A triage, diagnosis and time-management game in the spirit of hospital sims. A boxy hospital map shows patients as boxes moving between rooms, with a log of how each case develops.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap">
 <style>
@@ -29,7 +29,7 @@ header h1{font-size:32px;line-height:1.05;margin:0}
 <header><div class="w">
 <div id="title"><h1>One room ER</h1></div>
 <div id="hud" hidden><div class="bar"><span><span id="clockl">Time left</span><br><b id="clock">5:00</b></span><span>Reputation<br><b id="rep">50</b></span><span class="ctl"><button id="pause">Pause</button><button id="restart">Restart</button></span></div>
-<div class="busy"><span id="you"></span><span id="room"></span></div></div>
+<div class="busy"><span id="you"></span><span id="room"></span><span id="kn" style="grid-column:1/-1"></span></div></div>
 </div></header>
 <style>
 main{padding-top:16px!important;padding-bottom:60px!important}h2{font-size:22px;line-height:1.15;margin:24px 0 8px}p{margin:8px 0}
@@ -55,7 +55,7 @@ body.playing .w{max-width:1080px}
 .pl{border-bottom:1px solid var(--line);padding:12px 0}.pl.gone{opacity:.65}.pl ol{list-style:none;margin:0;padding:0;font-size:15px}.pl li{display:flex;padding:2px 0}.pl time{flex:none;width:36px;margin-right:10px;color:var(--dim);font-variant-numeric:tabular-nums}.pl .who{display:flex;justify-content:space-between;gap:12px}.pl .cond{font-weight:700;text-align:right}
 @media(min-width:640px){#tabs{display:none}.split{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px}.right{border-left:1px solid var(--line);padding-left:28px}.left .strip{display:none}}
 @media(max-width:639px){#play[data-tab=pts] .right,#play[data-tab=logs] .left{display:none}}
-#rows li{margin:10px 0}#rows{padding-left:20px}
+#notes h3{font-size:18px;margin:20px 0 4px}#rows li{margin:10px 0}#rows{padding-left:20px}
 </style>
 <main class="w">
 <section id="start">
@@ -74,12 +74,12 @@ body.playing .w{max-width:1080px}
 <dt>Treat</dt><dd>Ties up the room. A wrong guess hurts the patient.</dd>
 <dt>Wait and see</dt><dd>Free. Harmless problems slowly ease. Serious ones don't.</dd>
 <dt>Hurt ankles</dt><dd>A sprain needs a bandage, a fracture hurts more. Watch the pain and ask. Send a fracture home and it comes back hurting more.</dd>
-<dt>Discoveries</dt><dd id="xhelp"></dd>
+<dt>Knowledge</dt><dd id="xhelp"></dd>
 <dt>Patch up</dt><dd>Cuts and sprains. Keeps you busy, but not the room. They leave if you ignore them. A nurse can do it for you, but you still talk to them first.</dd>
 <dt>Medicine</dt><dd>For appendicitis, it's a gamble: likely early, a long shot later. If it fails, they come back critical with 20 seconds to live.</dd>
 <dt>Headaches</dt><dd>Painkiller and home, or transfer? Until you discover the brain scan, it's a guess. Get it wrong and they come back critical too.</dd>
-<dt>Stabilize</dt><dd>For critical patients. Takes all your attention, and buys just enough time for the ambulance. It only works once per patient.</dd>
-<dt>Transfer</dt><dd>Safe for serious cases, but there's one ambulance, and critical patients can't travel. You don't know surgery yet.</dd>
+<dt>Stabilize</dt><dd>For critical patients. Takes all your attention, and buys just enough time to act. It only works once per patient.</dd>
+<dt>Transfer</dt><dd>Safe for serious cases, but there's one ambulance, and critical patients can't travel. </dd>
 <dt>Send home</dt><dd>Instant. Right if it's harmless. If it isn't, they come back worse.</dd>
 </dl>
 </section>
@@ -97,7 +97,7 @@ body.playing .w{max-width:1080px}
 <h2>Patient log</h2><div id="logs"></div></div></div>
 </section>
 <section id="end" hidden><h2 id="verdict"></h2><p id="sum"></p><h2 id="next"></h2><p id="nextp"></p><div class="row"><button class="main" id="hire">Hire the nurse</button><button class="main" id="again">Another shift</button><button id="menu">Menu</button></div><h2>What they really had</h2><ul id="rows"></ul></section>
-<details id="book"><summary style="font-weight:700;font-size:20px;padding:14px 0;cursor:pointer">Doctor's notebook</summary><dl id="notes"></dl></details>
+<details id="book"><summary style="font-weight:700;font-size:20px;padding:14px 0;cursor:pointer">Doctor's notebook</summary><div id="notes"></div></details>
 <style>#calbox textarea{width:100%;height:320px;font:16px/1.4 ui-monospace,Menlo,monospace;background:var(--soft);color:var(--ink);border:1px solid var(--line);padding:10px;white-space:pre;overflow:auto}</style>
 <details id="calbox"><summary style="font-weight:700;font-size:20px;padding:14px 0;cursor:pointer">Calibration</summary>
 <p>Every number behind the game. Copy it to keep or send back, or edit it here and try it. Edits last until you reload.</p>
@@ -109,7 +109,7 @@ body.playing .w{max-width:1080px}
 <script id="engine">
 // ENGINE: no DOM, seeded, state is plain JSON. Reused as is by simulate.js.
 const ER = (() => {
-  const { CFG, ILL, LEVELS, STAGES, DISCOVER } = CAL;
+  const { CFG, ILL, LEVELS, STAGES, DISCOVER, KNOW, GRANTS } = CAL;
   const lv = G => (G.stage ? STAGES : LEVELS)[G.level - 1]; // every tunable number lives in calibration.js
   const CLUE = { meal: 'Just had a huge meal.', before: 'It happened before and went away.', stress: "It's been a really stressful week.",
     moved: 'The pain moved to the lower right side.', fall: 'Had a bad fall this morning.', sudden: 'It hit all at once, out of nowhere.', arm: 'One arm feels heavy.',
@@ -135,7 +135,23 @@ const ER = (() => {
   const stepOf = (p, s) => { const v = value(p, s); return CUT[s].filter(c => v >= c).length; };
   const easing = p => p.calm >= CFG.easeShown;
   const condition = p => p.hp > 60 ? 0 : p.hp > 30 ? 1 : 2; // stable, getting worse, critical
-  const newGame = (seed, o) => { o = o || {}; const G = { v: 10, stage: !!o.stage, floor: 0, tally: {}, learn: Object.assign({ xray: 0, brain: 0 }, o.learn), level: o.level || 1, xp: 0, amb: null, nurse: { hired: !!o.nurse, job: null }, seed: seed | 0, t: 0, next: 0, nameShift: 0, pts: [], you: null, room: null, rep: o.stage ? 0 : o.rep === undefined ? CFG.rep.start : o.rep, log: [], nextAt: 1, bursts: 0, over: false }; G.nameShift = Math.floor(rnd(G) * 30); return G; };
+  // Knowledge: base per field, plus what each illness has taught so far
+  const FIELDS = ['G', 'C', 'H', 'I'];
+  const freshKnow = () => ({ base: { G: KNOW.start, C: KNOW.start, H: KNOW.start, I: KNOW.start }, got: {} });
+  const field = (know, f) => Math.min(100, Object.keys(know.got).reduce((a, k) => a + (ILL[k] && ILL[k].sys === f ? know.got[k] : 0), know.base[f]));
+  const overall = know => FIELDS.reduce((a, f) => a + field(know, f), 0) / 4;
+  const knows = (know, k) => field(know, DISCOVER[k].field) >= DISCOVER[k].at;
+  // Saves from before knowledge existed: turn old discovery points into field knowledge
+  const oldKnow = l => { const k = freshKnow(); l = l || {}; k.base.I = l.xray >= 5 ? 20 : k.base.I + 3 * (l.xray || 0); k.base.H = l.brain >= 4 ? 25 : k.base.H + 5 * (l.brain || 0); return k; };
+  const AREA = { G: 'Belly', C: 'Chest', H: 'Head', I: 'Injury' };
+  function learn(G, p, out) {
+    const I = ILL[p.ill], had = Object.keys(DISCOVER).filter(k => knows(G.know, k)), got = G.know.got[p.ill] || 0;
+    const n = (I.teach - got) * (KNOW.rate[out] || 0) * (p.back || p.tried ? KNOW.late : 1); if (!(n > 0)) return;
+    G.know.got[p.ill] = got + n; if (n >= .1) note(G, p, AREA[I.sys] + ' knowledge +' + n.toFixed(1) + '%');
+    for (const k in DISCOVER) if (!had.includes(k) && knows(G.know, k)) G.news = 'You discovered ' + DISCOVER[k].name + '! ' + DISCOVER[k].unlocks;
+  }
+  const seats = G => GRANTS.list.reduce((a, g) => a + (G.peak >= g.at ? g.seats : 0), GRANTS.seats);
+  const newGame = (seed, o) => { o = o || {}; const G = { v: 11, stage: !!o.stage, floor: 0, tally: {}, peak: 0, know: o.know ? JSON.parse(JSON.stringify(o.know)) : freshKnow(), level: o.level || 1, xp: 0, amb: null, nurse: { hired: !!o.nurse, job: null }, seed: seed | 0, t: 0, next: 0, nameShift: 0, pts: [], you: null, room: null, rep: o.stage ? 0 : o.rep === undefined ? CFG.rep.start : o.rep, log: [], nextAt: 1, bursts: 0, over: false }; G.nameShift = Math.floor(rnd(G) * 30); return G; };
   const looks = p => ['pain', 'sweat', 'pale'].map(s => WORDS[s][stepOf(p, s)]).filter(Boolean).join(', ') || 'looks fine';
   const note = (G, p, m) => p.hist.push({ t: G.t, m });
   const say = (G, m) => { G.log.unshift(m); G.log.length = Math.min(G.log.length, 3); };
@@ -143,8 +159,8 @@ const ER = (() => {
   const score = (G, n) => { G.rep = G.stage ? Math.max(G.floor, G.rep + pts(G, n)) : Math.max(0, Math.min(100, G.rep + n)); };
   const find = (G, id) => G.pts.find(p => p.id === id);
   const medsOk = (p, k) => !ILL[k].surgery || (!!ILL[k].meds && !p.tried && ILL[k].meds[condition(p)] > 0);
-  const end = (G, p, out, n) => { p.state = 'done'; p.out = out; G.tally[out] = (G.tally[out] || 0) + 1; score(G, n); G.xp += CFG.xp[out] || 0; };
-  const has = (G, k) => G.learn[k] >= DISCOVER[k].need;
+  const end = (G, p, out, n) => { p.state = 'done'; p.out = out; G.tally[out] = (G.tally[out] || 0) + 1; learn(G, p, out); score(G, n); G.xp += CFG.xp[out] || 0; };
+  const has = (G, k) => knows(G.know, k);
   function can(G, p, a, arg) {
     if (G.over || p.state !== 'waiting' || (G.you && G.you.id === p.id)) return false;
     if (ILL[p.ill].minor) {
@@ -165,6 +181,7 @@ const ER = (() => {
     if (a === 'pill') return head && !p.tried;
     if (a === 'scan') return (!head || has(G, 'brain')) && !p.tried && !G.room && !p.scan;
     if (a === 'treat') return !head && !G.room && (!arg || medsOk(p, arg));
+    if (a === 'surgery') return has(G, 'surgery') && !head && !G.you && !G.room && (!arg || (!!ILL[arg].surgery && ILL[arg].sys === 'G'));
     if (a === 'transfer') return !G.amb && !p.crash && p.hp > CFG.transferUntil;
     return a === 'home';
   }
@@ -172,6 +189,7 @@ const ER = (() => {
     const p = find(G, id); if (!p || !can(G, p, a, arg)) return false;
     if (a === 'triage' && p.ask) { p.triaged = true; note(G, p, 'Sent to the nurse'); } // already talked to: no extra time
     else if (a === 'ask' || a === 'vitals' || a === 'patch' || a === 'triage' || a === 'stabilize') G.you = { id, a, left: CFG[a] };
+    else if (a === 'surgery') { G.room = { id, a, arg, left: CFG.surgery }; G.you = { id, a, left: CFG.surgery }; p.state = 'treat'; note(G, p, 'In surgery'); }
     else if (a === 'scan' || a === 'treat') { G.room = { id, a, arg, left: CFG[a] }; p.state = a; }
     else if (a === 'pill') { p.state = 'away'; p.left = CFG.returnAfter; p.med = true; p.medOk = !!ILL[p.ill].benign; say(G, p.name + ' goes home with a painkiller.'); note(G, p, 'Sent home with a painkiller'); }
     else if (a === 'transfer') { G.amb = { id, left: CFG.ambulance }; p.state = 'amb'; say(G, p.name + ' leaves by ambulance.'); note(G, p, 'Transferred to another hospital'); }
@@ -185,9 +203,7 @@ const ER = (() => {
   }
   function transferred(G, p) { const ok = !ILL[p.ill].benign; end(G, p, ok ? 'transferred' : 'needless', ok ? CFG.rep.transferred : CFG.rep.needless);
     note(G, p, ok ? 'In good hands' : 'It was nothing serious'); say(G, ok ? p.name + ' made it to the other hospital.' : 'The other hospital says ' + p.name + ' was fine.');
-    for (const k in DISCOVER) { const D = DISCOVER[k]; if (p.ill !== D.from || has(G, k)) continue;
-      const n = p.back || p.tried ? D.late : D.first; G.learn[k] += n; note(G, p, D.name + ' +' + n);
-      say(G, has(G, k) ? 'You discovered ' + D.name + '! ' + D.unlocks : p.name + ' had a ' + ILL[p.ill].name.toLowerCase() + '. ' + D.name + ' +' + n + ' (' + G.learn[k] + ' of ' + D.need + ').'); } }
+  }
   const seated = G => G.pts.filter(p => p.state === 'waiting' && !(G.you && G.you.id === p.id)).length;
   // What the badge shows: heads and injuries are obvious. Belly and chest stay '?' until examined. Tests confirm it.
   const badge = p => p.scan ? { l: ILL[p.scan].sys, sure: true } : { l: { head: 'H', ankle: 'I', cut: 'I' }[p.complaint] || (p.ask || p.vitals ? { belly: 'G', chest: 'C' }[p.complaint] : '?'), sure: false };
@@ -196,7 +212,7 @@ const ER = (() => {
     if (G.over) return; G.t += dt; const L = lv(G);
     if (G.stage) {
       if (G.t >= G.nextAt) { G.nextAt = G.t + L.gap * (.7 + .6 * rnd(G));
-        if (seated(G) < L.max) { const p = arrive(G); say(G, p.name + ' walks in.'); }
+        if (seated(G) < seats(G)) { const p = arrive(G); say(G, p.name + ' walks in.'); }
         else { const p = makePatient(G); G.tally.turned = (G.tally.turned || 0) + 1; score(G, CFG.rep.turned); say(G, 'Waiting room full. ' + p.name + ' leaves without being seen. Reputation ' + pts(G, CFG.rep.turned) + '.'); } }
     } else if (G.t < CFG.lastArrival) {
       if (G.t >= G.nextAt) { const p = arrive(G); say(G, p.name + ' walks in.'); const k = G.t / CFG.shift; G.nextAt = G.t + (L.gapStart + (L.gapEnd - L.gapStart) * k) * (.7 + .6 * rnd(G)); }
@@ -226,10 +242,15 @@ const ER = (() => {
       if (p.hp <= 0) { p.hp = 0; end(G, p, 'lost', CFG.rep.lost); say(G, 'You lost ' + p.name + '.'); note(G, p, 'Lost'); if (G.you && G.you.id === p.id) G.you = null; if (G.room && G.room.id === p.id) G.room = null; }
     }
     if (G.you && (G.you.left -= dt) <= 0) { const p = find(G, G.you.id); if (G.you.a === 'stabilize') { p.hp = CFG.stableHp; p.crash = 0; p.rescued = true; p.look = looks(p); note(G, p, 'Stabilized, for now: ' + p.look); say(G, p.name + ' is stable enough to travel.'); }
+      else if (G.you.a === 'surgery') ; // the room handles the result
       else if (G.you.a === 'triage') { p.triaged = true; note(G, p, 'Sent to the nurse'); }
       else if (G.you.a === 'patch') { patched(G, p, ''); say(G, p.name + ' is patched up.'); } else if (G.you.a === 'ask') { p.ask = p.clue; note(G, p, '“' + CLUE[p.clue] + '”'); } else { const o = p.vitals; p.vitals = { temp: stepOf(p, 'temp'), pulse: stepOf(p, 'pulse'), bp: stepOf(p, 'bp') }; const v = (k, l) => l + ' ' + WORDS[k][p.vitals[k]] + (o && o[k] !== p.vitals[k] ? ' (was ' + WORDS[k][o[k]] + ')' : ''); note(G, p, v('temp', 'Temp') + ', ' + v('pulse', 'pulse') + ', ' + v('bp', 'pressure')); } G.you = null; }
     if (G.room && (G.room.left -= dt) <= 0) {
       const r = G.room, p = find(G, r.id); G.room = null; p.state = 'waiting';
+      if (r.a === 'surgery') { G.you = null;
+        if (r.arg === p.ill) { end(G, p, 'cured', CFG.rep.operate); say(G, 'The operation saved ' + p.name + '.'); note(G, p, 'Operated: ' + ILL[p.ill].name.toLowerCase()); }
+        else { p.ruled.push(r.arg); p.wrong++; p.hp = Math.min(p.hp, Math.max(8, p.hp - CFG.wrongCut)); score(G, CFG.rep.wrongOp); say(G, 'You operated on ' + p.name + ' for nothing. Reputation ' + pts(G, CFG.rep.wrongOp) + '.'); note(G, p, 'Operated for ' + ILL[r.arg].name.toLowerCase() + ', and it was not that'); }
+      } else
       if (r.a === 'scan') { p.scan = p.ill; say(G, 'Tests for ' + p.name + ': ' + ILL[p.ill].name.toLowerCase() + '.'); note(G, p, 'Tests: ' + ILL[p.ill].name.toLowerCase()); }
       else if (r.arg === p.ill && ILL[p.ill].meds) { p.med = true; p.medOk = p.luck < ILL[p.ill].meds[condition(p)]; p.state = 'away'; p.left = CFG.returnAfter; say(G, p.name + ' goes home with medicine.'); note(G, p, 'Sent home with medicine'); }
       else if (r.arg === p.ill) { end(G, p, 'cured', CFG.rep.treat + (condition(p) === 2 ? CFG.rep.critical : 0)); say(G, p.name + ' is cured.'); note(G, p, 'Cured of ' + ILL[p.ill].name.toLowerCase()); }
@@ -239,7 +260,9 @@ const ER = (() => {
     const N = G.nurse;
     if (N.job && (N.job.left -= dt) <= 0) { const p = find(G, N.job.id); N.job = null; patched(G, p, ' by the nurse'); }
     if (N.hired && !N.job) { const p = G.pts.find(p => p.state === 'waiting' && p.triaged); if (p) { p.state = 'nurse'; N.job = { id: p.id, left: CFG.nursePatch }; note(G, p, 'With the nurse'); } }
+    if (G.news) { say(G, G.news); G.news = null; }
     if (G.stage) {
+      if (G.rep > G.peak) { const a = seats(G); G.peak = G.rep; if (seats(G) > a) say(G, 'Your good name brings a bigger waiting room: ' + seats(G) + ' seats.'); }
       if (L.need && G.rep >= L.need) { G.floor = L.need; G.level++; const S = lv(G), first = S.nurse && !G.nurse.hired; if (S.nurse) G.nurse.hired = true; say(G, 'Stage ' + G.level + ': ' + S.name + '!' + (first ? ' A nurse joins you.' : '')); }
       const done = G.pts.filter(p => p.state === 'done'); if (done.length > CFG.keep) { const old = done.slice(0, done.length - CFG.keep); G.pts = G.pts.filter(p => !old.includes(p)); }
       return;
@@ -252,13 +275,13 @@ const ER = (() => {
         else { p.out = 'left'; if (!ILL[p.ill].benign) score(G, CFG.rep.left); }
       } }
   }
-  return { CFG, ILL, LEVELS, STAGES, DISCOVER, lv, has, seated, badge, medsOk, CLUE, WORDS, SY, newGame, makePatient, step, act, can, looks, easing, stepOf, condition, find };
+  return { CFG, ILL, LEVELS, STAGES, DISCOVER, KNOW, GRANTS, FIELDS, AREA, field, overall, knows, freshKnow, oldKnow, seats, lv, has, seated, badge, medsOk, CLUE, WORDS, SY, newGame, makePatient, step, act, can, looks, easing, stepOf, condition, find };
 })();
 if (typeof module !== 'undefined') module.exports = ER;
 </script>
 <script>
 {
-const $ = i => document.getElementById(i), { ILL, CFG, LEVELS, STAGES, DISCOVER, CLUE, WORDS } = ER;
+const $ = i => document.getElementById(i), { ILL, CFG, LEVELS, STAGES, DISCOVER, KNOW, GRANTS, CLUE, WORDS } = ER;
 let G = null, speed = 1, paused = false, open = null, treating = false, last = 0, turn = 0, sure = 0;
 try { speed = +localStorage.getItem('er-speed') || 1; } catch {}
 const set = (e, h) => { if (e._h !== h) { e._h = h; e.innerHTML = h; } };
@@ -266,11 +289,18 @@ const txt = (e, t) => { if (e.textContent !== t) e.textContent = t; };
 const mmss = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
 const speeds = () => document.querySelectorAll('#speeds button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.s === speed));
 const view = v => { document.body.classList.toggle('playing', v === 'play'); for (const s of ['start', 'play', 'end']) $(s).hidden = s !== v; $('hud').hidden = v !== 'play'; $('title').hidden = v === 'play'; };
-$('notes').innerHTML = Object.values(ILL).map(i => `<dt>${i.name}</dt><dd>${i.note}</dd>`).join('');
-const AREA = { H: 'head', G: 'belly', C: 'chest', I: 'injury', '?': 'not examined yet' };
-const bdg = p => { const b = ER.badge(p); return `<span class="bd${b.sure ? ' sure' : ''}${b.l === '?' ? ' unk' : ''}" role="img" aria-label="${AREA[b.l]}${b.sure ? ', confirmed' : ''}">${b.l}</span>`; };
+
+const PLACE = { H: 'head', G: 'belly', C: 'chest', I: 'injury', '?': 'not examined yet' };
+const bdg = p => { const b = ER.badge(p); return `<span class="bd${b.sure ? ' sure' : ''}${b.l === '?' ? ' unk' : ''}" role="img" aria-label="${PLACE[b.l]}${b.sure ? ', confirmed' : ''}">${b.l}</span>`; };
 const strip = p => `<div class="strip" aria-hidden="true">${p.track.slice(-60).map(c => `<i class="c${c}"></i>`).join('')}</div>`;
-const discText = l => Object.keys(DISCOVER).map(k => `${DISCOVER[k].name}: ${l[k] >= DISCOVER[k].need ? 'discovered' : l[k] + ' of ' + DISCOVER[k].need + ' points'}.`).join(' ');
+const pc = n => Math.floor(n) + '%';
+const knowText = k => `Knowledge ${pc(ER.overall(k))}: ` + ER.FIELDS.map(f => `${ER.AREA[f].toLowerCase()} ${Math.floor(ER.field(k, f))}`).join(', ');
+const nextText = k => { const n = Object.values(DISCOVER).filter(D => ER.field(k, D.field) < D.at); return n.length ? 'Next: ' + n.map(D => `${D.name} at ${ER.AREA[D.field].toLowerCase()} ${D.at}%`).join(', ') + '.' : 'You have made every discovery so far.'; };
+const grantText = g => { const n = GRANTS.list.find(x => g.peak < x.at); return n ? `Bigger waiting room at ${n.at} reputation.` : ''; };
+// Notebook: what you can do, what needs more knowledge, and hints that fill in as you learn each illness
+const book = k => { const all = Object.values(DISCOVER).map(D => ({ ...D, name: D.name[0].toUpperCase() + D.name.slice(1) })), can = all.filter(D => ER.field(k, D.field) >= D.at), not = [...all.filter(D => ER.field(k, D.field) < D.at), ...CAL.SOMEDAY];
+  return `<h3>What you can do</h3><p>Ask, check vitals, run tests on bellies and chests, bandage, give medicine and transfer.${can.map(D => ` <b>${D.name}</b>: ${D.unlocks}`).join('')}</p><h3>What you need to learn first</h3><dl>${not.map(D => `<dt>${D.name}</dt><dd>${ER.AREA[D.field]} knowledge ${D.at}%. You are at ${pc(ER.field(k, D.field))}.</dd>`).join('')}</dl>`
+    + ER.FIELDS.map(f => `<h3>${ER.AREA[f]}, ${pc(ER.field(k, f))}</h3><dl>` + Object.keys(ILL).filter(i => ILL[i].sys === f).map(i => { const I = ILL[i], full = (k.got[i] || 0) >= I.teach * KNOW.noteAt; return `<dt>${I.name}</dt><dd>${full ? I.note : I.note.split('. ')[0].replace(/\.$/, '') + '. <i>More to learn.</i>'}</dd>`; }).join('') + '</dl>').join(''); };
 // Hospital map: one box per patient, moved between rooms
 const place = p => p.state === 'away' ? 'r-home' : p.state === 'scan' || p.state === 'treat' ? 'r-room' : p.state === 'amb' ? 'r-amb' : p.state === 'nurse' ? 'r-nurse' : G.you && G.you.id === p.id ? 'r-you' : 'r-wait';
 const still = matchMedia('(prefers-reduced-motion:reduce)');
@@ -283,9 +313,9 @@ function drawMap() {
     const k = `bx s${c}${open === p.id ? ' sel' : ''}`; if (e.className !== k) e.className = k;
     set(e, `<b>${p.name}</b>${bdg(p)}${p.complaint}<br>${m ? (p.triaged ? 'For the nurse' : p.wait >= CFG.impatient ? 'Impatient' : 'Minor') : p.crash ? `Critical <span class="cd${p.id}"></span>s` : p.state === 'amb' ? 'On the way' : p.med ? 'On medicine' : ['Stable', 'Worse', 'Critical', 'At home', 'Easing'][c]}`);
   }
-  for (const k of ['you', 'room']) { const j = G[k]; txt($('j-' + k), j ? { ask: 'Talking', vitals: 'Checking vitals', patch: 'Patching up', triage: 'Talking', stabilize: 'Stabilizing', scan: 'Running tests', treat: 'Treating' }[j.a] + ', ' + Math.ceil(j.left) + 's' : 'Free'); $('g-' + k).style.width = j ? 100 - 100 * j.left / CFG[j.a] + '%' : '0'; }
-  txt($('seats'), G.stage ? `Waiting room, ${ER.seated(G)} of ${ER.lv(G).max} seats` : 'Waiting room');
-  txt($('disc'), discText(G.learn));
+  for (const k of ['you', 'room']) { const j = G[k]; txt($('j-' + k), j ? { ask: 'Talking', vitals: 'Checking vitals', patch: 'Patching up', triage: 'Talking', stabilize: 'Stabilizing', surgery: 'Operating', scan: 'Running tests', treat: 'Treating' }[j.a] + ', ' + Math.ceil(j.left) + 's' : 'Free'); $('g-' + k).style.width = j ? 100 - 100 * j.left / CFG[j.a] + '%' : '0'; }
+  txt($('seats'), G.stage ? `Waiting room, ${ER.seated(G)} of ${ER.seats(G)} seats` : 'Waiting room');
+  txt($('disc'), nextText(G.know) + (G.stage ? ' ' + grantText(G) : '')); txt($('kn'), knowText(G.know)); if ($('book').open) set($('notes'), book(G.know));
   const nj = G.nurse.job; $('nurserm').hidden = !G.nurse.hired; txt($('j-nurse'), nj ? 'Patching up, ' + Math.ceil(nj.left) + 's' : 'Free'); $('g-nurse').style.width = nj ? 100 - 100 * nj.left / CFG.nursePatch + '%' : '0';
   txt($('j-amb'), G.amb ? 'Back in ' + Math.ceil(G.amb.left) + 's' : 'Ready');
   const n = (...o) => o.reduce((a, k) => a + (G.tally[k] || 0), 0); txt($('tally'), `Left well: ${n('cured', 'home', 'eased', 'patched')}. Lost: ${n('lost')}.${G.tally.turned ? ` Turned away: ${G.tally.turned}.` : ''}`);
@@ -308,10 +338,11 @@ function card(p) {
       + (ankle ? (p.scan || !ER.has(G, 'xray') ? '' : b('scan', 'X-ray')) + (!ER.has(G, 'xray') || p.scan === 'sprain' || p.ruled.includes('fracture') ? '' : `<button data-a="for" data-k="fracture" ${ER.can(G, p, 'treat') && !paused ? '' : 'disabled'}>Cast</button>`) + b('transfer', G.amb ? 'Ambulance away' : 'Transfer') + b('home', 'Send home') : '') + '</div>'; }
   if (c === 2 && p.rescued && !me) h += '<p class="bad">Critical again, and too weak to travel. You only get one rescue.</p>';
   else if (c === 2 && !me) h += `<p class="bad"><b>${p.crash ? `<span class="cd${p.id}"></span> seconds to save them.` : 'Critical.'}</b> Too weak to travel. Stabilize, then act fast.</p><div class="row"><button class="main" data-a="stabilize" ${ER.can(G, p, 'stabilize') && !paused ? '' : 'disabled'}>Stabilize</button></div>`;
-  else if (p.tried && !me) h += "<p class='bad'>Stable, but not for long. Only surgery can help: transfer.</p>";
+  else if (p.tried && !me) h += "<p class='bad'>Stable, but not for long. " + (ER.has(G, 'surgery') && p.complaint !== 'head' ? 'Operate or transfer.' : 'Only surgery can help: transfer.') + '</p>';
+  const cut = k => !ER.has(G, 'surgery') || !ILL[k].surgery || ILL[k].sys !== 'G' ? '' : `<button data-a="cut" data-k="${k}" ${ER.can(G, p, 'surgery', k) && !paused ? '' : 'disabled'}>Operate: ${ILL[k].name.toLowerCase()}</button>`;
   if (open !== p.id) return h + '<div class="row"><button data-a="open">See patient</button></div>';
-  if (treating) return h + '<p>Treat for what?</p><div class="row">' + Object.keys(ILL).filter(k => !p.ruled.includes(k) && ILL[k].complaint[p.complaint]).map(k => `<button data-a="for" data-k="${k}" ${ER.can(G, p, 'treat', k) && !paused ? '' : 'disabled'}>${cure(p, k)}</button>`).join('') + '<button data-a="cancel">Cancel</button></div>';
-  return h + '<div class="row">' + (p.ask ? '' : b('ask', 'Ask')) + b('vitals', p.vitals ? 'Vitals again' : 'Vitals') + (p.complaint === 'head' ? ((p.tried || p.scan || !ER.has(G, 'brain') ? '' : b('scan', 'Brain scan')) + (p.tried || p.scan === 'brain' ? '' : b('pill', 'Painkiller, send home'))) : (p.scan ? '' : b('scan', 'Run tests')) + (p.scan ? `<button data-a="treat" ${ER.can(G, p, 'treat', p.scan) && !paused ? '' : 'disabled'}>Treat ${cure(p, p.scan).toLowerCase()}</button>` : b('treat', 'Treat…'))) + b('transfer', p.hp <= CFG.transferUntil ? 'Too weak to transfer' : G.amb ? 'Ambulance away' : 'Transfer') + b('home', 'Send home') + '</div>';
+  if (treating) return h + '<p>Treat for what?</p><div class="row">' + Object.keys(ILL).filter(k => !p.ruled.includes(k) && ILL[k].complaint[p.complaint]).map(k => (cut(k) && !ILL[k].meds ? '' : `<button data-a="for" data-k="${k}" ${ER.can(G, p, 'treat', k) && !paused ? '' : 'disabled'}>${cure(p, k)}</button>`) + cut(k)).join('') + '<button data-a="cancel">Cancel</button></div>';
+  return h + '<div class="row">' + (p.ask ? '' : b('ask', 'Ask')) + b('vitals', p.vitals ? 'Vitals again' : 'Vitals') + (p.complaint === 'head' ? ((p.tried || p.scan || !ER.has(G, 'brain') ? '' : b('scan', 'Brain scan')) + (p.tried || p.scan === 'brain' ? '' : b('pill', 'Painkiller, send home'))) : (p.scan ? '' : b('scan', 'Run tests')) + (p.scan ? `<button data-a="treat" ${ER.can(G, p, 'treat', p.scan) && !paused ? '' : 'disabled'}>Treat ${cure(p, p.scan).toLowerCase()}</button>`.repeat(cut(p.scan) && !ILL[p.scan].meds ? 0 : 1) + cut(p.scan) : b('treat', 'Treat…'))) + b('transfer', p.hp <= CFG.transferUntil ? 'Too weak to transfer' : G.amb ? 'Ambulance away' : 'Transfer') + b('home', 'Send home') + '</div>';
 }
 function draw() {
   txt($('clockl'), G.stage ? 'Stage' : 'Time left'); txt($('clock'), G.stage ? String(G.level) : mmss(Math.max(0, CFG.shift - G.t))); const nd = G.stage && ER.lv(G).need; txt($('rep'), Math.round(G.rep) + (nd ? ' / ' + nd : '')); txt($('pause'), paused ? 'Resume' : 'Pause');
@@ -329,10 +360,10 @@ function draw() {
 }
 function finish() {
   view('end'); scrollTo(0, 0);
-  const found = Object.keys(DISCOVER).filter(k => ER.has(G, k) && career.learn[k] < DISCOVER[k].need).map(k => DISCOVER[k].name).join(' and '); career.learn = G.learn; career.xp += G.xp; career.rep = G.rep; const L = LEVELS[career.level - 1], up = career.level < LEVELS.length && career.xp >= L.needXp && career.rep >= L.needRep; if (up) career.level++;
+  const found = Object.keys(DISCOVER).filter(k => ER.has(G, k) && !ER.knows(career.know, k)).map(k => DISCOVER[k].name).join(' and '); career.know = G.know; career.xp += G.xp; career.rep = G.rep; const L = LEVELS[career.level - 1], up = career.level < LEVELS.length && career.xp >= L.needXp && career.rep >= L.needRep; if (up) career.level++;
   const offer = LEVELS[career.level - 1].nurse && !career.nurse; saveCareer();
   txt($('next'), up ? `You reached level ${career.level}: ${LEVELS[career.level - 1].name}` : `Level ${career.level}`);
-  txt($('nextp'), `Experience ${career.xp} (+${G.xp}). ${found ? 'You discovered ' + found + ' this shift!' : discText(career.learn)} ` + (offer ? 'More patients are coming, and sicker ones. You can now hire a nurse to patch up cuts and sprains. You still talk to everyone first.' : need()));
+  txt($('nextp'), `Experience ${career.xp} (+${G.xp}). ${found ? 'You discovered ' + found + ' this shift!' : knowText(career.know) + '.'} ` + (offer ? 'More patients are coming, and sicker ones. You can now hire a nurse to patch up cuts and sprains. You still talk to everyone first.' : need()));
   $('hire').hidden = !offer; txt($('again'), offer ? 'Carry on alone' : 'Next shift'); $('again').className = offer ? '' : 'main';
   const n = o => G.pts.filter(p => p.out === o).length, lost = n('lost');
   txt($('verdict'), `Reputation ${Math.round(G.rep)}. ` + (lost ? `You lost ${lost}.` : 'Nobody died.'));
@@ -354,32 +385,33 @@ $('tabs').onclick = e => { if (e.target.dataset.v) tab(e.target.dataset.v); };
 let mode = 'stage', saved = 0;
 try { if (localStorage.getItem('er-mode') === 'shift') mode = 'shift'; } catch {}
 const saveStage = () => { if (G && G.stage) try { localStorage.setItem('er-stage', JSON.stringify(G)); } catch {} };
-const loadStage = () => { try { const g = JSON.parse(localStorage.getItem('er-stage')); return g && g.v === 10 && g.stage && STAGES[g.level - 1] && Array.isArray(g.pts) && g.pts.every(p => ILL[p.ill] && p.hist) ? g : null; } catch { return null; } };
+const loadStage = () => { try { const g = JSON.parse(localStorage.getItem('er-stage')); if (g && g.v === 10 && g.stage) { g.v = 11; g.know = ER.oldKnow(g.learn); g.peak = Math.max(g.rep, g.floor); } return g && g.v === 11 && g.know && g.know.base && g.know.got && g.stage && STAGES[g.level - 1] && Array.isArray(g.pts) && g.pts.every(p => ILL[p.ill] && p.hist) ? g : null; } catch { return null; } };
 $('modes').onclick = e => { const m = e.target.dataset.m; if (!m) return; mode = m; try { localStorage.setItem('er-mode', m); } catch {} showCareer(); };
 const leave = () => { saveStage(); turn++; G = null; view('start'); showCareer(); scrollTo(0, 0); };
 $('menu').onclick = leave;
 // Career: experience and reputation carry over, saved in this browser only
-const fresh = () => ({ level: 1, xp: 0, rep: CFG.rep.start, nurse: false, learn: { xray: 0, brain: 0 } });
+const fresh = () => ({ level: 1, xp: 0, rep: CFG.rep.start, nurse: false, know: ER.freshKnow() });
 let career = fresh();
-try { const c = JSON.parse(localStorage.getItem('er-career')); if (c && LEVELS[c.level - 1] && c.xp >= 0 && c.rep >= 0) career = { level: c.level, xp: c.xp, rep: c.rep, nurse: !!c.nurse, learn: { xray: +(c.learn && c.learn.xray !== undefined ? c.learn.xray : c.learn) || 0, brain: +(c.learn && c.learn.brain) || 0 } }; } catch {}
+try { const c = JSON.parse(localStorage.getItem('er-career')); if (c && LEVELS[c.level - 1] && c.xp >= 0 && c.rep >= 0) career = { level: c.level, xp: c.xp, rep: c.rep, nurse: !!c.nurse, know: c.know && c.know.base && c.know.got ? c.know : ER.oldKnow(typeof c.learn === 'number' ? { xray: c.learn } : c.learn) }; } catch {}
 const need = () => { const L = LEVELS[career.level - 1]; return career.level < LEVELS.length ? `Level ${career.level + 1} needs ${L.needXp} experience and ${L.needRep} reputation.` : career.nurse ? 'Your nurse patches up whoever you send her.' : 'You can hire a nurse at the end of a shift.'; };
 const showCareer = () => {
-  const st = mode === 'stage', g = st ? loadStage() : null, S = STAGES[g ? g.level - 1 : 0];
+  const st = mode === 'stage', g = st ? loadStage() : null, S = STAGES[g ? g.level - 1 : 0], kn = st ? (g ? g.know : ER.freshKnow()) : career.know;
   document.querySelectorAll('#modes button').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === mode));
   txt($('lvl'), st ? `Stage ${g ? g.level : 1}: ${S.name}` : `Level ${career.level}: ${LEVELS[career.level - 1].name}`);
-  txt($('career'), st ? `Reputation ${g ? Math.round(g.rep) : 0}. ${S.need ? `Stage ${(g ? g.level : 1) + 1} at ${S.need}.` : 'This is the last stage for now.'} No clock: play as long as you like. Your game is saved. ${discText(g ? g.learn : fresh().learn)}`
-    : `Experience ${career.xp}, reputation ${Math.round(career.rep)}. ${need()} ${discText(career.learn)}`);
-  txt($('xhelp'), 'Transfer the patients you cannot help yet, and you learn. ' + Object.values(DISCOVER).map(D => `${D.name}: transfer a ${ILL[D.from].name.toLowerCase()}, +${D.first} on the first visit, +${D.late} after they came back. ${D.need} points needed.`).join(' '));
+  txt($('career'), st ? `Reputation ${g ? Math.round(g.rep) : 0}. ${S.need ? `Stage ${(g ? g.level : 1) + 1} at ${S.need}.` : 'This is the last stage for now.'} No clock: play as long as you like. Your game is saved. ${grantText(g || { peak: 0 })} ${knowText(kn)}. ${nextText(kn)}`
+    : `Experience ${career.xp}, reputation ${Math.round(career.rep)}. ${need()} ${knowText(kn)}. ${nextText(kn)}`); set($('notes'), book(kn));
+  txt($('xhelp'), 'You learn when you find out the truth: a cure, a safe trip home, or word from the other hospital. New illnesses teach the most, and you learn half as much from someone who had to come back. Knowledge brings discoveries. Reputation brings a bigger waiting room and new stages.');
   txt($('go'), st ? (g ? 'Continue' : 'Start') : 'Start the shift'); $('skip').hidden = st || career.level > 1; $('reset').hidden = st && !g; unsure(); };
 const saveCareer = () => { try { localStorage.setItem('er-career', JSON.stringify(career)); } catch {} showCareer(); };
 let wipe = 0; const unsure = () => { clearTimeout(wipe); wipe = 0; txt($('reset'), mode === 'stage' ? 'Start over' : 'Start career over'); };
 $('reset').onclick = () => { if (!wipe) { txt($('reset'), 'Sure?'); wipe = setTimeout(unsure, 3000); return; }
   if (mode === 'stage') { try { localStorage.removeItem('er-stage'); } catch {} showCareer(); } else { career = fresh(); saveCareer(); } };
-$('skip').onclick = () => { career = { level: 2, xp: LEVELS[0].needXp, rep: LEVELS[0].needRep, nurse: false, learn: career.learn }; saveCareer(); };
+$('skip').onclick = () => { career = { level: 2, xp: LEVELS[0].needXp, rep: LEVELS[0].needRep, nurse: false, know: career.know }; saveCareer(); };
 $('hire').onclick = () => { career.nurse = true; saveCareer(); begin(); };
 const run = () => { view('play'); $('pts').textContent = ''; $('logs').textContent = ''; for (const k of ['wait', 'you', 'room', 'home', 'amb', 'nurse']) $('r-' + k).textContent = ''; tab('pts'); calm(); last = performance.now(); draw(); const me = ++turn; requestAnimationFrame(n => loop(n, me)); };
-const begin = () => { const seed = Math.floor(Math.random() * 2 ** 31); G = mode === 'stage' ? loadStage() || ER.newGame(seed, { stage: true }) : ER.newGame(seed, { level: career.level, nurse: career.nurse, learn: career.learn, rep: Math.max(CFG.rep.floor, career.rep) }); paused = false; open = null; treating = false; $('book').open = false; scrollTo(0, 0); run(); };
+const begin = () => { const seed = Math.floor(Math.random() * 2 ** 31); G = mode === 'stage' ? loadStage() || ER.newGame(seed, { stage: true }) : ER.newGame(seed, { level: career.level, nurse: career.nurse, know: career.know, rep: Math.max(CFG.rep.floor, career.rep) }); paused = false; open = null; treating = false; $('book').open = false; scrollTo(0, 0); run(); };
 $('go').onclick = $('again').onclick = begin;
+$('book').addEventListener('toggle', () => { if (G && $('book').open) set($('notes'), book(G.know)); });
 $('pause').onclick = () => { paused = !paused; saveStage(); draw(); };
 const calm = () => { clearTimeout(sure); sure = 0; txt($('restart'), G && G.stage ? 'Menu' : 'Restart'); };
 $('restart').onclick = () => { if (G.stage) return leave(); if (sure) { calm(); begin(); } else { txt($('restart'), 'Sure?'); sure = setTimeout(calm, 3000); } };
@@ -390,6 +422,7 @@ $('pts').onclick = e => {
   if (a === 'open') { open = id; treating = false; } else if (a === 'cancel') treating = false;
   else if (a === 'treat' && !p.scan) treating = true;
   else if (a === 'treat') ER.act(G, id, 'treat', p.scan);
+  else if (a === 'cut') { ER.act(G, id, 'surgery', b.dataset.k); treating = false; }
   else if (a === 'for') { ER.act(G, id, 'treat', b.dataset.k); treating = false; }
   else ER.act(G, id, a);
   draw();
@@ -414,7 +447,7 @@ $('calapply').onclick = () => { let c; try { c = JSON.parse($('caltext').value);
   merge(CAL, c); if (dump(c) !== original && c.label === JSON.parse(original).label) CAL.label += ' (edited)'; calLabel(); txt($('calmsg'), ''); $('calbox').open = false; saveStage(); begin(); };
 $('calreset').onclick = () => { $('caltext').value = original; merge(CAL, JSON.parse(original)); calLabel(); txt($('calmsg'), 'Back to the original. It applies from now on.'); };
 const hot = window.claude && window.claude.hot; if (hot && hot.snapshot) hot.snapshot(() => ({ G }));
-const boot = d => { if (d && d.G && !d.G.over && d.G.pts.every(p => p.hist) && d.G.v === 10) { G = d.G; paused = true; run(); } };
+const boot = d => { if (d && d.G && !d.G.over && d.G.pts.every(p => p.hist) && d.G.v === 11) { G = d.G; paused = true; run(); } };
 hot && hot.ready ? hot.ready(boot) : boot(hot && hot.data);
 }
 </script>

@@ -45,8 +45,8 @@ function minorMove(G, p, bot, plan) { const n = G.nurse.hired ? 'triage' : 'patc
   return f > .5 ? ER.act(G, p.id, 'treat', 'fracture') || (p.ruled.includes('fracture') && ER.act(G, p.id, n)) : ER.act(G, p.id, n) || ER.act(G, p.id, 'home'); }
 function play(bot, seed, slow, o, plan = 'mixed') {
   const G = ER.newGame(seed, o); let wait = 0;
-  while (!G.over && !(G.stage && (G.level >= 3 || G.t > 14400))) {
-    ER.step(G, .25); if (G.stage && G.level === 2 && !G.at2) G.at2 = [G.t, G.next]; if ((wait -= .25) > 0) continue;
+  while (!G.over && !(G.stage && (G.t > (o.until || 7200)))) {
+    ER.step(G, .25); if (G.stage) { G.at = G.at || {}; for (const k in ER.DISCOVER) if (!G.at[k] && ER.has(G, k)) G.at[k] = G.t; if (G.level > 1 && !G.at['stage' + G.level]) G.at['stage' + G.level] = G.t; for (const h of [1, 2]) if (!G.at['k' + h] && G.t >= h * 3600) G.at['k' + h] = ER.overall(G.know); } if ((wait -= .25) > 0) continue;
     const minor = G.pts.find(p => p.state === 'waiting' && ILL[p.ill].minor && !p.triaged && !(G.you && G.you.id === p.id));
     const w = G.pts.filter(p => p.state === 'waiting' && !ILL[p.ill].minor && !(G.you && G.you.id === p.id)); if (!w.length) { if (minor && minorMove(G, minor, bot, plan)) wait = slow; continue; }
     const info = w.map(p => { const o = p.scan ? Object.fromEntries(KEYS.map(k => [k, +(k === p.scan)])) : odds(see(p), p.ruled, ER.lv(G).mix); const b = best(o);
@@ -60,6 +60,7 @@ function play(bot, seed, slow, o, plan = 'mixed') {
     // Headaches: no scan, so painkiller or transfer
     if (!did) for (const x of info) { if (did || x.p.complaint !== 'head' || !ready(x)) continue; if (ER.has(G, 'brain') && !x.p.scan && !x.p.tried && x.o.brain > .05) { act(x.p.id, 'scan'); continue; } if (plan === 'pill' || (plan !== 'moveHeads' && x.o.brain < .25 && !x.p.tried)) act(x.p.id, 'pill'); else act(x.p.id, 'transfer'); }
     // Serious and sure enough: medicine or transfer, depending on the plan
+    const operate = info.find(x => ER.has(G, 'surgery') && !G.you && !G.room && x.p.complaint !== 'head' && ILL[x.b].surgery && ILL[x.b].sys === 'G' && ready(x) && x.sure >= .8); if (!did && operate) act(operate.p.id, 'surgery', operate.b);
     const cut = x => x.p.complaint !== 'head' && ILL[x.b].surgery && ready(x) && (x.p.scan || x.sure >= bot.need(w.length));
     for (const x of info) { if (did || !cut(x)) continue; const meds = ER.medsOk(x.p, x.b), early = ER.condition(x.p) === 0;
       const drug = meds && (plan === 'medicine' || (plan !== 'transfer' && early));
@@ -70,9 +71,10 @@ function play(bot, seed, slow, o, plan = 'mixed') {
   }
   return G;
 }
+const know0 = b => { const k = ER.freshKnow(); Object.assign(k.base, b); return k; };
 const slow = 4, line = (name, bot, o, plan) => { const a = { learn: 0, rep: 0, xp: 0, n: 0, lost: 0, clean: 0, walked: 0, tried: 0, saved: 0, moved: 0, left: 0 };
-  for (let i = 0; i < N; i++) { const G = play(bot, 1000 + i, slow, o, plan), c = f => G.pts.filter(f).length; a.rep += G.rep; a.xp += G.xp; a.learn += G.learn.xray + G.learn.brain - (o.learn ? (o.learn.xray || 0) + (o.learn.brain || 0) : 0); a.n += G.pts.length; const l = c(p => p.out === 'lost'); a.lost += l; a.clean += !l; a.walked += c(p => p.out === 'walked'); a.tried += c(p => p.tried); a.saved += c(p => p.tried && p.out !== 'lost'); a.moved += c(p => p.out === 'transferred'); a.left += c(p => p.out === 'left'); }
-  const f = (k, d = 1) => (a[k] / N).toFixed(d); console.log(`  ${name.padEnd(34)} rep ${f('rep').padStart(5)}  xp ${f('xp')}  research ${f('learn')}  patients ${f('n')}  lost ${f('lost', 2)}  no deaths ${Math.round(a.clean / N * 100)}%  walked out ${f('walked')}  transferred ${f('moved')}  gamble failed ${f('tried', 2)} (saved ${f('saved', 2)})  left ${f('left')}`); };
+  for (let i = 0; i < N; i++) { const G = play(bot, 1000 + i, slow, o, plan), c = f => G.pts.filter(f).length; a.rep += G.rep; a.xp += G.xp; a.learn += ER.overall(G.know) - ER.overall(o.know || ER.freshKnow()); a.n += G.pts.length; const l = c(p => p.out === 'lost'); a.lost += l; a.clean += !l; a.walked += c(p => p.out === 'walked'); a.tried += c(p => p.tried); a.saved += c(p => p.tried && p.out !== 'lost'); a.moved += c(p => p.out === 'transferred'); a.left += c(p => p.out === 'left'); }
+  const f = (k, d = 1) => (a[k] / N).toFixed(d); console.log(`  ${name.padEnd(34)} rep ${f('rep').padStart(5)}  xp ${f('xp')}  knowledge +${f('learn')}%  patients ${f('n')}  lost ${f('lost', 2)}  no deaths ${Math.round(a.clean / N * 100)}%  walked out ${f('walked')}  transferred ${f('moved')}  gamble failed ${f('tried', 2)} (saved ${f('saved', 2)})  left ${f('left')}`); };
 console.log(`\n${N} shifts each, crowd x${CROWD}, ${slow}s of thinking per action`);
 for (const [name, o] of [['Level 1', { level: 1 }], ['Level 2, no nurse', { level: 2 }], ['Level 2, nurse', { level: 2, nurse: true }]]) { console.log(name); for (const b in BOTS) line(b, BOTS[b], o); }
 console.log('Appendicitis plans (judgment style, level 1)');
@@ -80,11 +82,14 @@ for (const p of ['medicine', 'transfer', 'mixed']) line({ medicine: 'Always medi
 console.log('Headache plans (judgment style, level 1)');
 for (const p of ['pill', 'moveHeads', 'mixed']) line({ pill: 'Always painkiller', moveHeads: 'Always transfer', mixed: 'Read the signs first' }[p], BOTS['Judgment: stops when sure enough'], { level: 1 }, p);
 for (const learn of [0, 99]) { console.log(`Ankle plans (judgment style, level 2 with nurse, ${learn ? 'X-ray discovered' : 'no X-ray yet'})`);
-  for (const p of learn ? ['homeAnkles', 'bandage', 'xray', 'mixed'] : ['homeAnkles', 'bandage', 'careful', 'mixed']) line({ homeAnkles: 'Send every ankle home', bandage: 'Bandage every ankle', xray: 'X-ray every ankle', careful: 'Transfer at the slightest doubt', mixed: 'Read pain, ask, then decide' }[p], BOTS['Judgment: stops when sure enough'], { level: 2, nurse: true, learn: { xray: learn } }, p); }
+  for (const p of learn ? ['homeAnkles', 'bandage', 'xray', 'mixed'] : ['homeAnkles', 'bandage', 'careful', 'mixed']) line({ homeAnkles: 'Send every ankle home', bandage: 'Bandage every ankle', xray: 'X-ray every ankle', careful: 'Transfer at the slightest doubt', mixed: 'Read pain, ask, then decide' }[p], BOTS['Judgment: stops when sure enough'], { level: 2, nurse: true, know: know0({ I: learn ? 20 : 5 }) }, p); }
 
 console.log('Brain scan (judgment style, level 2 with nurse)');
-for (const brain of [0, 99]) line(brain ? 'Discovered' : 'Not yet', BOTS['Judgment: stops when sure enough'], { level: 2, nurse: true, learn: { brain } });
-console.log('Stages mode: time and patients to reach each stage');
-for (const b in BOTS) { let a = 0, n = 0, z = 0, zn = 0, two = 0, three = 0, lost = 0, gone = 0; const K = Math.min(N, 60);
-  for (let i = 0; i < K; i++) { const G = play(BOTS[b], 5000 + i, slow, { stage: true }); if (G.at2) { two++; a += G.at2[0]; n += G.at2[1]; } if (G.level >= 3) { three++; z += G.t; zn += G.next; } lost += (G.tally.lost || 0) / G.next * 100; gone += G.tally.turned || 0; }
-  console.log(`  ${b.padEnd(34)} stage 2: ${two}/${K}, ${(a / two / 60).toFixed(0)} min, ${(n / two).toFixed(0)} patients   stage 3: ${three}/${K}, ${(z / three / 60).toFixed(0)} min, ${(zn / three).toFixed(0)} patients   lost ${(lost / K).toFixed(1)}%   turned away ${(gone / K).toFixed(1)}`); }
+for (const brain of [0, 99]) line(brain ? 'Discovered' : 'Not yet', BOTS['Judgment: stops when sure enough'], { level: 2, nurse: true, know: know0({ H: brain ? 25 : 5 }) });
+console.log('Surgery (judgment style, level 2 with nurse)');
+for (const g of [5, 40]) line(g > 5 ? 'Discovered' : 'Not yet', BOTS['Judgment: stops when sure enough'], { level: 2, nurse: true, know: know0({ G: g }) });
+console.log('Stages mode, two hours of play: minutes to reach each step');
+for (const b in BOTS) { const K = Math.min(N, 30), sum = {}, cnt = {}; let lost = 0, gone = 0;
+  for (let i = 0; i < K; i++) { const G = play(BOTS[b], 5000 + i, slow, { stage: true }); for (const k in G.at) { sum[k] = (sum[k] || 0) + G.at[k]; cnt[k] = (cnt[k] || 0) + 1; } lost += (G.tally.lost || 0) / G.next * 100; gone += G.tally.turned || 0; }
+  const f = k => cnt[k] ? Math.round(sum[k] / cnt[k] / 60) + (cnt[k] < K ? ` (${cnt[k]}/${K})` : '') : 'never', pct = k => cnt[k] ? (sum[k] / cnt[k]).toFixed(0) + '%' : '-';
+  console.log(`  ${b.padEnd(34)} stage2 ${f('stage2')}  stage3 ${f('stage3')}  X-ray ${f('xray')}  brain scan ${f('brain')}  surgery ${f('surgery')}  knowledge after 1h ${pct('k1')}, 2h ${pct('k2')}  lost ${(lost / K).toFixed(1)}%  turned away ${(gone / K).toFixed(1)}`); }
