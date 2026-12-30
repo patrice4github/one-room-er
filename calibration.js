@@ -1,21 +1,21 @@
 // CALIBRATION: every number that sets the balance. Change this file, not the engine, then run simulate.js.
 const CAL = {
-label: 'v7, twenty seconds to save them',
+label: 'v8, sprain or fracture',
 CFG: { shift: 300, lastArrival: 275, ask: 3, vitals: 5, scan: 14, treat: 10, returnAfter: 25, returnHit: 20, wrongHit: 25, easeShown: 2, easeLeaves: 5,
   patch: 9, triage: 3, nursePatch: 12, impatient: 35, walkOut: 60, // minor cases: seconds to patch up, then patience
   ambulance: 45, transferUntil: 30, medFailHp: 26, crash: 20, stabilize: 8, stableHp: 42, // failed gamble: seconds left to start stabilizing, time it takes, health after
       // no transfer at or below this health (30 = critical)
   xp: { patched: 1, home: 1, eased: 1, cured: 2, transferred: 1 },
-  rep: { start: 50, home: 1, treat: 3, critical: 1, wrong: -4, back: -6, lost: -12, left: -3, patched: 1, walked: -1, medCure: 6, transferred: 0, needless: -2, medFail: -5, floor: 30 } },
+  rep: { start: 50, home: 1, treat: 3, critical: 1, wrong: -4, back: -6, backMinor: -4, lost: -12, left: -3, patched: 1, walked: -1, medCure: 6, transferred: 0, needless: -2, medFail: -5, floor: 30 } },
 // needXp / needRep: total experience and reputation required to move up from this level.
 // mix = how often each case walks in. nurse = can hire a nurse at this level.
 LEVELS: [
   { name: 'On your own', gapStart: 38, gapEnd: 15, bursts: [200], burstSize: [2], nurse: false, needXp: 20, needRep: 55,
-    mix: { cut: 5, sprain: 4, indigestion: 3, panic: 2, coin: 1, appendicitis: 2.5, bleeding: 0, heart: 0, headache: 2.5, brain: 1.2 } },
+    mix: { cut: 5, sprain: 3, fracture: 1.5, indigestion: 3, panic: 2, coin: 1, appendicitis: 2.5, bleeding: 0, heart: 0, headache: 2.5, brain: 1.2 } },
   { name: 'Word gets around', gapStart: 22, gapEnd: 8, bursts: [135, 225], burstSize: [2, 3], nurse: true, needXp: 0, needRep: 0,
-    mix: { cut: 8, sprain: 7, indigestion: 4, panic: 3, coin: 1.5, appendicitis: 2.5, bleeding: 1, heart: 1.5, headache: 3, brain: 1.2 } }
+    mix: { cut: 8, sprain: 5, fracture: 2.5, indigestion: 4, panic: 3, coin: 1.5, appendicitis: 2.5, bleeding: 1, heart: 1.5, headache: 3, brain: 1.2 } }
 ],
-// minor = patched up without a diagnosis. surgery = needs an operation you can't do yet.
+// minor = loses patience and walks out. A cut only needs patching up; an ankle can hide a fracture. surgery = needs an operation you can't do yet.
 // meds = chance that medicine works when stable, getting worse, critical. Fixed by one roll when they walk in.
 // Severities are 0-10. Blood pressure: 5 is normal, low and high are both abnormal.
 // home = chance, 0 to 1, that sending them home works. Rolled when they walk in, never after your decision.
@@ -23,11 +23,14 @@ LEVELS: [
 // decay = health lost per second. grow = how much symptoms rise as health falls.
 ILL: {
   cut: { name: 'Cut', minor: 1, benign: 1, decay: 0, home: 0, ease: 0, age: [4, 80], complaint: { cut: 1 },
-    pain: [3, 6], sweat: [0, 2], pale: [0, 2], temp: [0, 2], pulse: [2, 4], bp: [4, 6], grow: {},
+    pain: [0, 2], sweat: [0, 2], pale: [0, 2], temp: [0, 2], pulse: [2, 4], bp: [4, 6], grow: {},
     clue: { none: 1 }, note: 'Just patch it up. Keeps you busy, but not the room. Walks out if ignored.' },
-  sprain: { name: 'Bruise', minor: 1, benign: 1, decay: 0, home: 0, ease: 0, age: [4, 80], complaint: { bruise: 1 },
-    pain: [3, 6], sweat: [0, 2], pale: [0, 2], temp: [0, 2], pulse: [2, 4], bp: [4, 6], grow: {},
-    clue: { none: 1 }, note: 'Same as a cut: quick to fix, quick to lose patience.' },
+  sprain: { name: 'Sprained ankle', minor: 1, benign: 1, decay: 0, home: 0.7, ease: 0, age: [6, 80], complaint: { ankle: 1 },
+    pain: [1.5, 6], sweat: [0, 2], pale: [0, 2], temp: [0, 2], pulse: [2, 4], bp: [4, 6], grow: {},
+    clue: { walk: .4, twist: .6 }, note: 'Usually milder pain. A bandage fixes it. Sent home without one, some come back.' },
+  fracture: { name: 'Broken ankle', minor: 1, decay: 0, home: 0, ease: 0, age: [6, 80], complaint: { ankle: 1 },
+    pain: [3.5, 9], sweat: [0, 3], pale: [0, 3], temp: [0, 2], pulse: [2, 5], bp: [4, 6], grow: { pain: 8 },
+    clue: { crack: .45, twist: .45, walk: .1 }, note: 'Looks like a sprain, usually with more pain. Needs a cast. Sent home or just bandaged, it comes back hurting more.' },
   indigestion: { name: 'Indigestion', benign: 1, decay: 0, home: 1, ease: 0.04, age: [3, 80], complaint: { belly: .65, chest: .35 },
     pain: [2, 8], sweat: [0, 7], pale: [0, 6], temp: [0, 4], pulse: [1, 6], bp: [3.5, 7], grow: {},
     clue: { meal: .5, before: .3, none: .2 }, note: 'Belly or chest. Often after a big meal. Vitals close to normal. Passes by itself.' },

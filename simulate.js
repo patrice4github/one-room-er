@@ -32,12 +32,22 @@ const BOTS = {
   'Fixed: asks, checks, 85% sure': { info: true, need: () => .85, home: .85 },
   'Judgment: stops when sure enough': { info: true, skip: true, need: q => q <= 2 ? .85 : q <= 4 ? .65 : .5, home: .85 },
 };
+// Ankles: chance of a fracture from pain and hint
+const ankle = {}; for (const k of ['sprain', 'fracture']) { ankle[k] = {}; for (let i = 0; i < S; i++) { const p = ER.makePatient(g0, k); for (const q of ['p' + ER.stepOf(p, 'pain'), 'c' + p.clue]) ankle[k][q] = (ankle[k][q] || 0) + 1 / S; } }
+const broken = (p, G) => { if (p.scan) return +(p.scan === 'fracture'); if (p.back) return 1; const v = k => ER.LEVELS[G.level - 1].mix[k] * (ankle[k]['p' + ER.stepOf(p, 'pain')] || 1e-4) * (p.ask ? ankle[k]['c' + p.ask] || 1e-4 : 1); return v('fracture') / (v('fracture') + v('sprain')); };
+function minorMove(G, p, bot, plan) { const n = G.nurse.hired ? 'triage' : 'patch';
+  if (p.complaint !== 'ankle') return ER.act(G, p.id, n);
+  if (plan === 'bandage' && !p.back) return ER.act(G, p.id, n);
+  if (plan === 'xray' && !p.scan && !p.back) return ER.act(G, p.id, 'scan');
+  if (plan === 'homeAnkles' && !p.back) return ER.act(G, p.id, 'home');
+  const f = broken(p, G); if (bot.info && !p.ask && !p.back && !p.scan) return ER.act(G, p.id, 'ask');
+  return f > .5 ? ER.act(G, p.id, 'treat', 'fracture') || (p.ruled.includes('fracture') && ER.act(G, p.id, n)) : ER.act(G, p.id, n) || ER.act(G, p.id, 'home'); }
 function play(bot, seed, slow, o, plan = 'mixed') {
   const G = ER.newGame(seed, o); let wait = 0;
   while (!G.over) {
     ER.step(G, .25); if ((wait -= .25) > 0) continue;
     const minor = G.pts.find(p => p.state === 'waiting' && ILL[p.ill].minor && !p.triaged && !(G.you && G.you.id === p.id));
-    const w = G.pts.filter(p => p.state === 'waiting' && !ILL[p.ill].minor && !(G.you && G.you.id === p.id)); if (!w.length) { if (minor && ER.act(G, minor.id, G.nurse.hired ? 'triage' : 'patch')) wait = slow; continue; }
+    const w = G.pts.filter(p => p.state === 'waiting' && !ILL[p.ill].minor && !(G.you && G.you.id === p.id)); if (!w.length) { if (minor && minorMove(G, minor, bot, plan)) wait = slow; continue; }
     const info = w.map(p => { const o = p.scan ? Object.fromEntries(KEYS.map(k => [k, +(k === p.scan)])) : odds(see(p), p.ruled, G.level); const b = best(o);
       return { p, o, b, sure: o[b], safe: p.back || p.tried ? 0 : KEYS.reduce((a, k) => a + o[k] * ILL[k].home, 0), urgent: KEYS.reduce((a, k) => a + o[k] * ILL[k].decay, 0) * (1 + 2 * ER.condition(p)) }; }).sort((a, b) => b.urgent - a.urgent);
     let did = false; const act = (...a) => did = ER.act(G, ...a);
@@ -54,7 +64,7 @@ function play(bot, seed, slow, o, plan = 'mixed') {
       const drug = meds && (plan === 'medicine' || (plan !== 'transfer' && early));
       if (drug) { if (!G.room) act(x.p.id, 'treat', x.b); } else if (!act(x.p.id, 'transfer') && meds && plan !== 'transfer' && !G.room) act(x.p.id, 'treat', x.b); }
     if (!did && !G.room) { const x = info.find(x => x.p.complaint !== 'head' && ready(x) && !cut(x)); if (x) { if (x.p.scan || x.sure >= bot.need(w.length)) act(x.p.id, 'treat', x.b); else act(x.p.id, 'scan'); } }
-    if (!did && minor && !G.you) act(minor.id, G.nurse.hired ? 'triage' : 'patch');
+    if (!did && minor) did = minorMove(G, minor, bot, plan);
     if (did) wait = slow;
   }
   return G;
@@ -68,3 +78,5 @@ console.log('Appendicitis plans (judgment style, level 1)');
 for (const p of ['medicine', 'transfer', 'mixed']) line({ medicine: 'Always medicine', transfer: 'Always transfer', mixed: 'Medicine early, else transfer' }[p], BOTS['Judgment: stops when sure enough'], { level: 1 }, p);
 console.log('Headache plans (judgment style, level 1)');
 for (const p of ['pill', 'moveHeads', 'mixed']) line({ pill: 'Always painkiller', moveHeads: 'Always transfer', mixed: 'Read the signs first' }[p], BOTS['Judgment: stops when sure enough'], { level: 1 }, p);
+console.log('Ankle plans (judgment style, level 2 with nurse)');
+for (const p of ['homeAnkles', 'bandage', 'xray', 'mixed']) line({ homeAnkles: 'Send every ankle home', bandage: 'Bandage every ankle', xray: 'X-ray every ankle', mixed: 'Read pain, ask, then decide' }[p], BOTS['Judgment: stops when sure enough'], { level: 2, nurse: true }, p);

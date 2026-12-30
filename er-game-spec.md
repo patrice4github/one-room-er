@@ -36,7 +36,7 @@ Three skills, all used at once:
 | Action | Uses | Result |
 |---|---|---|
 | Ask / Vitals | You | One hint / temperature, pulse, pressure |
-| Patch up | You | Fixes a cut or bruise. No diagnosis needed |
+| Patch up | You | Fixes a cut. On an ankle it is a bandage: right for a sprain, wrong for a fracture |
 | Scan | Room | The illness, always right. Not possible for headaches: no brain scan yet |
 | Treat | Room | Cures if right; a wrong treatment costs health |
 | Medicine (appendicitis) | Room | A gamble, see below |
@@ -47,6 +47,8 @@ Three skills, all used at once:
 | Wait and see | Nothing | Harmless illnesses ease; serious ones do not |
 
 **The gamble.** Surgery is not discovered yet. Appendicitis can be treated with medicine: 85% when stable, 35% when getting worse, never when critical. The button says "likely", "long shot" or "too late". One roll at walk-in decides it (`luck`), so no dice follow the decision. If medicine or a painkiller fails, the patient comes back critical with 20 seconds to live. Starting to **stabilize** (8 s, you only) stops that clock and leaves them just strong enough for the ambulance, for about 15 s. It works once per patient, on any critical patient. Patrice's intent: you can still save them, if you are not too tied up.
+
+**Pain matters.** Ankles look alike, and pain is the main clue: a fracture usually hurts more, and hurts more still when it comes back. Asking or an X-ray settles doubt. A patient who comes back costs reputation (4 for an ankle, 6 otherwise), multiplied by how many times that patient has come back, and the message shows the hit. The hit is the same for a sprain and a fracture, so the number never gives the answer away. The nurse only bandages, so sending her an ankle is a small gamble. Do not show a pain label where it means nothing (a cut shows none).
 
 **Minor cases** get impatient at 35 s and walk out at 60 s.
 
@@ -61,7 +63,9 @@ Three skills, all used at once:
 
 | Illness | Complaint | Serious? | Answer today |
 |---|---|---|---|
-| Cut, Bruise | visible | No | Patch up |
+| Cut | visible | No | Patch up |
+| Sprained ankle | ankle | No | Bandage (you or the nurse); sent home bare, 30% come back |
+| Broken ankle | ankle | Not deadly | Cast. Sent home or bandaged, it comes back with more pain |
 | Indigestion | belly, chest | No | Send home, wait, treat |
 | Panic attack | chest, belly | No | Send home (70%), wait, treat |
 | Tension headache | head | No | Painkiller |
@@ -81,15 +85,16 @@ Results at 300 shifts, 4 s of thinking per action, average final reputation:
 
 | Style | Level 1 | Level 2 alone | Level 2 with nurse |
 |---|---|---|---|
-| Gambler | 60 | 53 | 53 |
-| Perfectionist | 70 | 80 | 80 |
-| Thorough | 71 | 77 | 78 |
-| Judgment | 70 | 80 | 81 |
+| Gambler | 59 | 51 | 52 |
+| Perfectionist | 69 | 75 | 76 |
+| Thorough | 71 | 74 | 76 |
+| Judgment | 70 | 77 | 79 |
 
 Balance to protect after any change:
 
 - **Appendicitis:** medicine early (70) beats always transferring (63), at the price of the occasional emergency.
 - **Headache:** reading the signs first (70) beats always painkiller (61) and always transfer (63).
+- **Ankles** (level 2 with nurse): sending all home 68, bandaging all 75, X-raying all 79, reading pain and asking 79. X-ray is safe but uses the room; if it pulls clearly ahead, make it slower.
 - **Rescue:** at level 2, bots save about 85% of failed gambles, about 80% when crowded (1.6x). If it reaches 100%, the gamble has no teeth.
 - **Nurse:** she helps, but only slightly in simulation, because bots never forget a patient. Check with people.
 
